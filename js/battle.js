@@ -1,0 +1,285 @@
+// 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
+import { Game, REG } from "./engine/game.js";
+import { CpuAgent } from "./engine/ai.js";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js";
+import { BY_ID, img, pic, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js";
+
+const root = () => document.getElementById("battle");
+const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
+const fixLog = t => String(t).replace(/ダメカンを\s*(\d+)個/g, (_, n) => `${n * 10}ダメージ`).replace(/ダメカン/g, "ダメージ");
+
+const CSS = `<style>
+#battle{position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse at 50% 50%,#1f8a5c,#0b4a30 75%);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none;overflow:hidden}
+#battle .bar{display:flex;align-items:center;gap:8px;font-size:11px;padding:3px 4px;color:#e8fff1;white-space:nowrap}
+#battle .bar .who{overflow:hidden;text-overflow:ellipsis;max-width:40%}
+#battle .bar b{font-size:13px}
+#battle .bar .sp{flex:1}
+#battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
+#battle .bench{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 2%}
+#battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
+#battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
+#battle .slot.has{outline:0;box-shadow:0 4px 10px #0007}
+#battle .slot .pic{width:100%;height:100%;border-radius:6px}
+#battle .act{width:min(25vw,118px);justify-self:center}
+#battle .hp{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);font-size:10px;font-weight:800;text-align:center;border-radius:0 0 6px 6px;line-height:1.35}
+#battle .act .hp{font-size:12px}
+#battle .hp.lo{color:#ff8b7f}
+#battle .en{position:absolute;left:1px;top:1px;display:flex;flex-wrap:wrap;gap:1px;max-width:100%}
+#battle .en img{width:13px;height:13px}
+#battle .act .en img{width:17px;height:17px}
+#battle .stt{position:absolute;right:1px;top:1px;display:grid;gap:1px}
+#battle .stt span{background:#7b2bd6;color:#fff;font-size:9px;border-radius:4px;padding:0 3px}
+#battle .tl{position:absolute;right:2px;bottom:16px;width:14px;height:14px}
+#battle .tgt{outline:3px solid #ffd23f!important;animation:pulse .9s infinite}
+@keyframes pulse{50%{outline-color:#fff}}
+#battle .fl{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-weight:800;font-size:22px;color:#ff4b3a;text-shadow:0 2px 0 #000;animation:up .9s forwards;pointer-events:none}
+#battle .fl.h{color:#7dffb0}
+@keyframes up{to{transform:translate(-50%,-36px);opacity:0}}
+#battle .ko{animation:ko .6s}
+@keyframes ko{50%{filter:brightness(3) saturate(0)}}
+#battle .stad{width:min(15vw,64px)}
+#battle .log{text-align:center;font-size:13px;min-height:2.6em;padding:2px 8px;color:#fff;text-shadow:0 1px 2px #000;display:flex;align-items:center;justify-content:center}
+#battle .hand{display:flex;gap:5px;overflow-x:auto;padding:6px 4px 4px;min-height:calc(min(19vw,92px) * 1.4 + 10px)}
+#battle .hand button{flex:none;width:min(19vw,92px);padding:0;border-radius:6px;background:none;position:relative}
+#battle .hand button .pic{border-radius:6px}
+#battle .hand button.can{box-shadow:0 0 0 2px #ffd23f}
+#battle .hand button:not(.can){filter:brightness(.8)}
+#battle .ctl{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;padding:4px 2px 6px}
+#battle .ctl button{min-height:44px;font-size:14px}
+#battle .banner{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:28px;font-weight:800;color:#fff;text-shadow:0 3px 0 #0008;pointer-events:none;animation:bn 1.1s forwards}
+@keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#battle .opp .slot{transform:none}
+#battle .who{font-weight:800}
+#battle .thinking{opacity:.75}
+</style>`;
+
+const LV = ["やさしい", "ふつう", "つよい"];
+
+export function startBattle({ rival, myCards, reg }) {
+  return new Promise(resolve => {
+    const R = REG[reg];
+    let mine = myCards.map(x => [...x]);
+    const tot = l => l.reduce((a, [, n]) => a + n, 0);
+    if (reg === "half" && tot(mine) > 30) mine = toHalf(mine, BY_ID); else mine = fillEnergy(mine, BY_ID, R.deck);
+    let theirs = rivalDeck(rival);
+    if (reg === "half") theirs = toHalf(theirs, BY_ID); else theirs = fillEnergy(theirs, BY_ID, 60);
+    const ui = new BattleUI(rival);
+    const human = new HumanAgent(ui);
+    const g = new Game({ decks: [expand(mine, BY_ID), expand(theirs, BY_ID)], agents: [human, new CpuAgent(rival.level ?? 1)], view: ui, reg, names: ["あなた", rival.name] });
+    ui.g = g; ui.human = human;
+    ui.open();
+    g.play().catch(e => { console.error(e); ui.say("エラーで 対戦を 終えました"); return -1; }).then(w => ui.result(w).then(() => { ui.close(); resolve(w); }));
+  });
+}
+
+export class HumanAgent {
+  constructor(ui) { this.ui = ui; this.auto = globalThis.__mcardAuto ? new CpuAgent(1) : null; }   // __mcardAuto: 動作 確認用(自動で 遊ぶ)
+  action(g, me, list) { if (this.auto) { this.ui.acts = list; this.ui.render(); this.ui.acts = null; return this.auto.action(g, me, list); } return this.ui.askAction(list); }
+  choose(g, me, req) { return this.auto ? this.auto.choose(g, me, req) : this.ui.askChoose(req); }
+}
+
+export class BattleUI {
+  constructor(rival) { this.rival = rival; this.acts = null; this.pend = null; this.logLine = ""; this.quit = false; }
+  open() {
+    const r = root(); r.hidden = false; document.body.style.overflow = "hidden";
+    r.innerHTML = CSS + `<div id="bb" style="display:contents"></div>`;
+    this.render();
+  }
+  close() { const r = root(); r.hidden = true; r.innerHTML = ""; document.body.style.overflow = ""; }
+  get my() { return this.g.P[0]; } get op() { return this.g.P[1]; }
+
+  // ── エンジンからの お知らせ ──
+  async ev(g, e) {
+    if (this.quit && e.k !== "end") return;
+    const cpu = g.cur === 1 || this.setupCpu;
+    if (e.k === "log") { this.say(e.text); await sleep(cpu ? 420 : 160); return; }
+    this.render();
+    if (e.k === "turn") { this.banner(e.p === 0 ? "あなたの 番" : `${this.rival.name}の 番`); await sleep(700); return; }
+    if (e.k === "coin") { this.banner(`コイン: ${e.heads ? "おもて" : "うら"}`); await sleep(800); return; }
+    if (e.k === "damage") { this.float(e.slot, `-${e.v}`); await sleep(cpu ? 520 : 380); return; }
+    if (e.k === "heal") { this.float(e.slot, `+${e.v}`, true); await sleep(380); return; }
+    if (e.k === "ko") { this.flash(e.slot); await sleep(650); return; }
+    if (e.k === "end") return;
+    if (cpu) await sleep(260);
+  }
+  say(t) { this.logLine = fixLog(t); const el = root().querySelector(".log"); if (el) el.textContent = this.logLine; }
+  banner(t) { root().querySelectorAll(".banner").forEach(x => x.remove()); const b = document.createElement("div"); b.className = "banner"; b.textContent = t; root().append(b); setTimeout(() => b.remove(), 1150); }
+  float(slot, t, heal) { const el = root().querySelector(`[data-u="${slot?.uid}"]`); if (!el) return; const f = document.createElement("div"); f.className = "fl" + (heal ? " h" : ""); f.textContent = t; el.append(f); setTimeout(() => f.remove(), 900); }
+  flash(slot) { const el = root().querySelector(`[data-u="${slot?.uid}"]`); el?.classList.add("ko"); }
+
+  // ── 盤面 ──
+  slotHTML(s, big, mine) {
+    if (!s) return `<div class="slot ${big ? "act" : ""}"></div>`;
+    const g = this.g, c = g.top(s), mx = g.maxHp(s), hp = Math.max(0, mx - s.dmg);
+    const en = g.energyList(s).flatMap(x => x.u.map(u => u === "any" ? "none" : u)).slice(0, 12);
+    const st = Object.keys(s.st).filter(k => STATUS_JP[k]).map(k => `<span>${STATUS_JP[k]}</span>`).join("");
+    const tg = this.pend?.targets?.has(s.uid) ? " tgt" : "";
+    return `<button class="slot has ${big ? "act" : ""}${tg}" data-u="${s.uid}" data-m="${mine ? 1 : 0}">${pic(c, "c")}
+      <div class="en">${en.map(t => `<img src="${tok(t)}" alt="">`).join("")}</div><div class="stt">${st}</div>
+      ${s.tool ? `<img class="tl" src="img/t10.png" alt="どうぐ">` : ""}<div class="hp ${hp * 4 <= mx ? "lo" : ""}">${hp}/${mx}</div></button>`;
+  }
+  render() {
+    const g = this.g; if (!g) return;
+    const bb = root().querySelector("#bb"); if (!bb) return;
+    const me = this.my, op = this.op, R = g.R;
+    const bench = (p, mine) => Array.from({ length: R.bench }, (_, i) => this.slotHTML(p.bench[i], false, mine)).join("");
+    const pz = p => `<span class="pz">${Array.from({ length: p.prizes.length }, () => "<i></i>").join("")}</span>`;
+    const acts = this.acts ?? [];
+    const idOf = u => me.hand.find(h => h.uid === u)?.id;
+    const can = c => acts.some(a => a.uid !== undefined && idOf(a.uid) === c.id);
+    const myTurn = !!this.acts;
+    bb.innerHTML = `
+      <div class="bar"><span class="who">${E(this.rival.name)}</span><span class="sp"></span><span>手札<b>${op.hand.length}</b></span><span>山札<b>${op.deck.length}</b></span><span>トラッシュ<b>${op.discard.length}</b></span>${pz(op)}</div>
+      <div class="bench opp">${bench(op, false)}</div>
+      <div class="mid"><span></span>${this.slotHTML(op.active, true, false)}<span></span></div>
+      <div class="mid" style="grid-template-columns:1fr auto 1fr"><span></span>${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span></span></div>
+      <div class="log">${E(this.logLine)}</div>
+      <div class="mid"><span></span>${this.slotHTML(me.active, true, true)}<span></span></div>
+      <div class="bench">${bench(me, true)}</div>
+      <div class="bar"><span class="who">あなた</span><span class="sp"></span><span>山札<b>${me.deck.length}</b></span><button data-tr="0" style="min-height:28px;padding:0 8px;font-size:12px">トラッシュ ${me.discard.length}</button>${pz(me)}</div>
+      <div class="hand">${me.hand.map(c => `<button data-h="${c.uid}" class="${myTurn && can(c) ? "can" : ""}">${pic(c)}</button>`).join("")}</div>
+      <div class="ctl"><button id="bLog">ログ</button><button id="bMenu">メニュー</button><button class="${myTurn ? "go" : ""}" id="bEnd" ${myTurn ? "" : "disabled"}>${this.pend ? "やめる" : myTurn ? "番を 終える" : "相手の 番…"}</button></div>`;
+    bb.querySelectorAll("[data-h]").forEach(b => b.onclick = () => this.tapHand(Number(b.dataset.h)));
+    bb.querySelectorAll("[data-u]").forEach(b => b.onclick = () => this.tapSlot(Number(b.dataset.u)));
+    bb.querySelector("[data-st]") && (bb.querySelector("[data-st]").onclick = () => this.tapStadium());
+    bb.querySelector("[data-tr]").onclick = () => this.showList("あなたの トラッシュ", me.discard);
+    bb.querySelector("#bLog").onclick = () => this.sheet(`<h2>ログ</h2><div style="font-size:14px">${g.log.slice(-80).reverse().map(t => `<p style="margin:3px 0">${E(fixLog(t))}</p>`).join("")}</div><div class="btns"><button data-x>とじる</button></div>`);
+    bb.querySelector("#bMenu").onclick = () => this.menu();
+    bb.querySelector("#bEnd").onclick = () => {
+      if (this.pend) { this.pend = null; this.render(); return; }
+      if (!this.acts) return;
+      const hasAtk = this.acts.some(a => a.t === "attack");
+      this.sheet(`<h2>番を 終えますか?</h2>${hasAtk ? '<p class="note">ワザを まだ 使っていません(バトル場の モンスターを タップすると ワザを 選べます)</p>' : ""}<div class="btns"><button class="go" id="y">終える</button><button data-x>もどる</button></div>`, b => b.querySelector("#y").onclick = () => { this.closeSheet(); this.finish({ t: "end" }); });
+    };
+  }
+
+  // ── シート(下から 出る 画面)──
+  sheet(html, mount) {
+    let m = root().querySelector(".sh");
+    if (!m) { m = document.createElement("div"); m.className = "sh"; root().append(m); }
+    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#13227a;border-radius:18px 18px 0 0;width:100%;max-height:82vh;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
+    m.onclick = e => { if (e.target === m) this.closeSheet(); };
+    m.querySelectorAll("[data-x]").forEach(x => x.onclick = () => this.closeSheet());
+    mount?.(m);
+    return m;
+  }
+  closeSheet() { root().querySelector(".sh")?.remove(); }
+  cardRow(c, extra = "") { return `<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:10px"><div style="width:36%;flex:none">${pic(c)}</div><div style="flex:1">${cardHTML(c)}${extra}</div></div>`; }
+  showList(title, cards) { this.sheet(`<h2>${E(title)}(${cards.length}枚)</h2><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cards.map(c => `<div class="cd">${pic(c)}</div>`).join("") || '<p class="note">なし</p>'}</div><div class="btns"><button data-x>とじる</button></div>`); }
+  menu() {
+    this.sheet(`<h2>メニュー</h2><p class="note">相手: ${E(this.rival.name)}${this.rival.pvp ? "(プレイヤー)" : `(${LV[this.rival.level ?? 1]})`} ・ ${E(this.g.R.name)}</p><div class="btns">
+      <button id="mt">相手の トラッシュを 見る</button><button class="hot" id="mq">こうさんする</button><button data-x>とじる</button></div>`, b => {
+      b.querySelector("#mt").onclick = () => this.showList(`${this.rival.name}の トラッシュ`, this.op.discard);
+      b.querySelector("#mq").onclick = () => this.sheet(`<h2>こうさんしますか?</h2><div class="btns"><button class="hot" id="y">こうさんする</button><button data-x>もどる</button></div>`, b2 => b2.querySelector("#y").onclick = () => { this.closeSheet(); this.surrender(); });
+    });
+  }
+  surrender() {
+    this.quit = true;
+    if (this.onQuit) this.onQuit(); else this.g.end(1, "こうさん");
+    if (this.actRes) { const r = this.actRes; this.actRes = null; this.acts = null; r({ t: "end" }); }
+    if (this.chRes) { const r = this.chRes; this.chRes = null; r([]); }
+  }
+
+  // ── 自分の 番: 行動を 選ぶ ──
+  askAction(list) {
+    if (this.quit) return Promise.resolve({ t: "end" });
+    this.acts = list; this.pend = null; this.render();
+    return new Promise(res => { this.actRes = res; });
+  }
+  finish(a) { const r = this.actRes; if (!r) return; this.actRes = null; this.acts = null; this.pend = null; this.render(); r(a); }
+  slotByUid(u) { return this.g.findSlot(u); }
+  tapHand(uid) {
+    const c = this.my.hand.find(x => x.uid === uid); if (!c) return;
+    const mine = (this.acts ?? []).filter(a => a.uid !== undefined && this.my.hand.find(h => h.uid === a.uid)?.id === c.id);
+    const L = { bench: "ベンチに 出す", item: "使う", supporter: "使う(サポート)", stadium: "場に 出す" };
+    const btn = [];
+    for (const a of mine) if (L[a.t] && !btn.some(b => b.t === a.t)) btn.push({ t: a.t, label: L[a.t], a });
+    const tg = { evolve: "進化させる", attach: "エネルギーを つける", tool: "どうぐを つける" };
+    for (const k of Object.keys(tg)) { const xs = mine.filter(a => a.t === k); if (xs.length) btn.push({ t: k, label: `${tg[k]}(相手を 選ぶ)`, xs }); }
+    this.sheet(this.cardRow(c) + `<div class="btns">${btn.map((b, i) => `<button class="go" data-i="${i}">${b.label}</button>`).join("")}${!this.acts ? '<p class="note">相手の 番です</p>' : !btn.length ? '<p class="note">今は 使えません</p>' : ""}<button data-x>とじる</button></div>`, m => {
+      m.querySelectorAll("[data-i]").forEach(x => x.onclick = () => {
+        const b = btn[Number(x.dataset.i)]; this.closeSheet();
+        if (b.a) return this.finish(b.a);
+        if (b.xs.length === 1) return this.finish(b.xs[0]);
+        this.pend = { targets: new Map(b.xs.map(a => [a.to, a])), label: b.label }; this.render(); this.say(`${b.label}: 光っている モンスターを タップ`);
+      });
+    });
+  }
+  tapSlot(u) {
+    const g = this.g, s = this.slotByUid(u); if (!s) return;
+    if (this.pend?.targets?.has(u)) { const a = this.pend.targets.get(u); this.pend = null; return this.finish(a); }
+    const c = g.top(s), mine = s.owner === 0, mx = g.maxHp(s);
+    const acts = this.acts ?? [];
+    const info = `<p class="sub">HP ${Math.max(0, mx - s.dmg)}/${mx}${s.cards.length > 1 ? ` ・ 進化前: ${s.cards.slice(0, -1).map(x => E(x.name)).join("→")}` : ""}${s.tool ? ` ・ どうぐ: ${E(s.tool.name)}` : ""}</p>
+      <p class="sub">エネルギー: ${s.energy.length ? s.energy.map(e => E(e.name)).join("、") : "なし"}</p>${Object.keys(s.st).filter(k => STATUS_JP[k]).length ? `<p class="sub">状態: ${Object.keys(s.st).filter(k => STATUS_JP[k]).map(k => STATUS_JP[k]).join("・")}</p>` : ""}`;
+    const btn = [];
+    if (mine && acts.length) {
+      if (s === this.my.active) c.attacks.forEach((at, i) => {
+        const ok = acts.find(a => a.t === "attack" && a.i === i);
+        btn.push(`<button class="${ok ? "go" : ""}" ${ok ? `data-a="${i}"` : "disabled"} style="text-align:left"><span class="cost">${costHTML(at.cost)}</span> <b>${E(at.name)}</b> ${at.dmg ? E(at.dmg + (at.mod ?? "")) : ""}${ok ? "" : " <small>(使えない)</small>"}</button>`);
+      });
+      if (acts.some(a => a.t === "ability" && a.from === u)) btn.push(`<button class="go" data-ab="1">特性「${E(c.ability?.name ?? "")}」を 使う</button>`);
+      if (s === this.my.active && acts.some(a => a.t === "retreat")) btn.push(`<button data-rt="1">にげる(エネルギー ${c.retreat}個)</button>`);
+    }
+    this.sheet(this.cardRow(c, info) + `<div class="btns">${btn.join("")}<button data-x>とじる</button></div>`, m => {
+      m.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { this.closeSheet(); this.finish({ t: "attack", i: Number(x.dataset.a) }); });
+      m.querySelector("[data-ab]") && (m.querySelector("[data-ab]").onclick = () => { this.closeSheet(); this.finish(acts.find(a => a.t === "ability" && a.from === u)); });
+      m.querySelector("[data-rt]") && (m.querySelector("[data-rt]").onclick = () => {
+        this.closeSheet(); const xs = acts.filter(a => a.t === "retreat");
+        if (xs.length === 1) return this.finish(xs[0]);
+        this.pend = { targets: new Map(xs.map(a => [a.to, a])), label: "にげる" }; this.render(); this.say("入れ替える ベンチの モンスターを タップ");
+      });
+    });
+  }
+  tapStadium() {
+    const st = this.g.stadium; if (!st) return;
+    const a = (this.acts ?? []).find(x => x.t === "stadiumAct");
+    this.sheet(this.cardRow(st.card) + `<div class="btns">${a ? '<button class="go" id="sa">効果を 使う</button>' : ""}<button data-x>とじる</button></div>`, m => m.querySelector("#sa") && (m.querySelector("#sa").onclick = () => { this.closeSheet(); this.finish(a); }));
+  }
+
+  // ── 選ぶ(カード・モンスター・はい/いいえ)──
+  askChoose(req) {
+    if (this.quit) return Promise.resolve([]);
+    this.render();
+    return new Promise(res => {
+      this.chRes = res;
+      const done = r => { this.chRes = null; this.closeSheet(); res(r); };
+      if (req.kind === "yesno") {
+        this.sheet(`<h2>${E(fixLog(req.title))}</h2><div class="btns"><button class="go" id="y">はい</button><button id="n">いいえ</button></div>`, m => { m.querySelector("#y").onclick = () => done([0]); m.querySelector("#n").onclick = () => done([1]); m.onclick = null; });
+        return;
+      }
+      const isS = req.kind === "slots", arr = isS ? req.slots : req.cards;
+      const sel = new Set();
+      const units = req.units;
+      const enough = () => units ? [...sel].reduce((a, i) => a + units[i], 0) >= req.cost : sel.size >= req.min && sel.size <= req.max;
+      const lbl = (x, i) => { const c = isS ? this.g.top(x) : x; const extra = isS ? `<span class="n">${Math.max(0, this.g.maxHp(x) - x.dmg)}</span>` : ""; return `<button class="cd" style="padding:0;${sel.has(i) ? "outline:3px solid #ffd23f" : ""}" data-i="${i}">${pic(c)}${extra}${isS ? `<span class="new" style="background:#0009">${x.owner === 0 ? "自分" : "相手"}</span>` : ""}</button>`; };
+      const draw = m => {
+        const n = units ? [...sel].reduce((a, i) => a + units[i], 0) : sel.size;
+        const goal = units ? `${n}/${req.cost}` : req.min === req.max ? `${n}/${req.max}` : `${n}(${req.min}〜${req.max})`;
+        m.querySelector(".in").innerHTML = `<h2>${E(fixLog(req.title))}</h2>${req.shown?.length ? `<p class="note">見た カード: ${req.shown.map(c => E(c.name)).join("、")}</p>` : ""}
+          <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${arr.map(lbl).join("")}</div>
+          <div class="btns">${req.max === 1 && req.min === 1 && !units ? "" : `<button class="go" id="ok" ${enough() ? "" : "disabled"}>決定(${goal})</button>`}${req.min === 0 ? '<button id="no">選ばない</button>' : ""}<button id="see">盤面を 見る</button></div>`;
+        m.querySelectorAll("[data-i]").forEach(x => x.onclick = () => {
+          const i = Number(x.dataset.i);
+          if (req.max === 1 && req.min === 1 && !units) return done([i]);
+          if (sel.has(i)) sel.delete(i); else if (sel.size < req.max) sel.add(i); else if (req.max === 1) { sel.clear(); sel.add(i); }
+          draw(m);
+        });
+        m.querySelector("#ok") && (m.querySelector("#ok").onclick = () => done([...sel]));
+        m.querySelector("#no") && (m.querySelector("#no").onclick = () => done([]));
+        m.querySelector("#see").onclick = () => { m.style.display = "none"; const back = document.createElement("button"); back.textContent = "選ぶ 画面に もどる"; back.className = "go"; back.style.cssText = "position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:6"; back.onclick = () => { back.remove(); m.style.display = "flex"; }; root().append(back); };
+      };
+      const m = this.sheet("", null); m.onclick = null; draw(m);
+    });
+  }
+
+  // ── 結果 ──
+  result(w) {
+    return new Promise(res => {
+      const win = w === 0, draw = w === -1;
+      this.render();
+      this.sheet(`<div style="text-align:center"><h2 style="font-size:30px;color:${win ? "#ffd23f" : "#fff"}">${win ? "勝ち!" : draw ? "引き分け" : "負け…"}</h2><p>${E(this.g.reason)}</p>${win ? `<p class="note">${E(this.rival.name)}に 勝った!${this.rival.pvp ? "" : " メダル +1"}</p>` : ""}<div class="btns"><button class="go" id="ok">もどる</button></div></div>`, m => { m.onclick = null; m.querySelector("#ok").onclick = () => res(); });
+    });
+  }
+}
