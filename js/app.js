@@ -1,13 +1,13 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1798009810";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1798009810";
-import { checkDeck } from "./engine/deck.js?v=1798009810";
-import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1798009810";
-import { startBattle } from "./battle.js?v=1798009810";
-import { play, soundOn, setSound, bgm, bgmOn, setBgm } from "./sfx.js?v=1798009810";
-import { holo, askTilt, HOLO_CSS } from "./holo.js?v=1798009810";
-import { mission, MISSIONS, DAILY, LOGIN, TITLES, mState, dState, claimable, claim, dailyLogin, myTitles, profile, TOTAL_KINDS } from "./mission.js?v=1798009810";
-import { playFriend } from "./pvp.js?v=1798009810";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1798010111";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1798010111";
+import { checkDeck } from "./engine/deck.js?v=1798010111";
+import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1798010111";
+import { startBattle } from "./battle.js?v=1798010111";
+import { play, soundOn, setSound, bgm, bgmOn, setBgm } from "./sfx.js?v=1798010111";
+import { holo, askTilt, HOLO_CSS } from "./holo.js?v=1798010111";
+import { mission, MISSIONS, DAILY, LOGIN, TITLES, mState, dState, claimable, claim, dailyLogin, myTitles, profile, TOTAL_KINDS } from "./mission.js?v=1798010111";
+import { playFriend } from "./pvp.js?v=1798010111";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -25,7 +25,7 @@ export function showCard(c, extra = "") {
   askTilt();
   modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><div class="cd" style="width:52%;flex:none;background:none">${pic(c)}</div>
     <div class="ctext sm" style="flex:1">${cardHTML(c)}<p class="sub">${E(SET_NAME[c.set] ?? c.set)} ${E(c.no)} ${c.r ? E(RNAME[c.r] ?? c.r) : ""}</p></div></div>${extra}
-    <div class="btns"><button data-close>とじる</button></div>`, b => { const t = tier(c); if (t >= 1) holo(b.querySelector(".cd"), t); });
+    <div class="btns"><button data-close>とじる</button></div>`, b => { const t = tier(c); if (t >= 1) holo(b.querySelector(".cd"), t, c.r); });
 }
 
 // ── 下の メニュー ──
@@ -283,6 +283,7 @@ const OPEN_CSS = HOLO_CSS + `<style>
 #open .sc:not(.down) .flip{transform:rotateY(180deg)}
 #open .sc.t2:not(.down) .in{box-shadow:0 0 0 3px var(--acc),0 0 44px var(--acc)}
 #open .sc.t3:not(.down) .in{box-shadow:0 0 0 3px #fff,0 0 50px #ff6bd6,0 0 90px #6bdcff}
+#open .sc.gold:not(.down) .in{box-shadow:0 0 0 3px #ffe680,0 0 50px #ffc63a,0 0 100px #ff9f1c}
 #open .lab{min-height:28px;font-weight:800;font-size:18px;text-align:center}
 #open .hint{font-size:14px;color:#eaf8ff;min-height:20px}
 #open .sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;max-width:560px}
@@ -329,7 +330,7 @@ async function openPacks(k, n) {
   });
   // スワイプで めくる
   const swipeCards = (cards, news) => new Promise(res => {
-    oc.innerHTML = `<div class="lab"></div><div class="stage">${cards.map((c, i) => `<div class="sc t${tier(c)} ${tier(c) >= 2 ? "down" : ""}" style="z-index:${20 - i}"><div class="in"><div class="flip"><img src="${BACK}" alt="">${pic(c, "face")}</div></div></div>`).join("")}</div><p class="hint">左右に スワイプで つぎへ</p>${skipBtn()}`;
+    oc.innerHTML = `<div class="lab"></div><div class="stage">${cards.map((c, i) => `<div class="sc t${tier(c)} ${["UR", "MUR"].includes(c.r) ? "gold" : ""} ${tier(c) >= 2 ? "down" : ""}" style="z-index:${20 - i}"><div class="in"><div class="flip"><img src="${BACK}" alt="">${pic(c, "face")}</div></div></div>`).join("")}</div><p class="hint">左右に スワイプで つぎへ</p>${skipBtn()}`;
     oc.querySelector("#osk").onclick = doSkip; skipRes = res;
     const els = [...oc.querySelectorAll(".sc")], lab = oc.querySelector(".lab");
     let i = 0, busy = false;
@@ -337,7 +338,7 @@ async function openPacks(k, n) {
       const c = cards[i], el = els[i];
       if (el.classList.contains("down")) { busy = true; lab.textContent = "…!?"; play("tension"); el.animate([{ transform: "translate(-4px,0)" }, { transform: "translate(4px,0)" }, { transform: "translate(-3px,0)" }, { transform: "none" }], { duration: 400, iterations: 2 }); await wait(800); el.classList.remove("down"); play("flip"); await wait(300); busy = false; }
       play("r" + tier(c));
-      if (tier(c) >= 1) holo(el.querySelector(".in"), tier(c));
+      if (tier(c) >= 1) holo(el.querySelector(".in"), tier(c), c.r);
       lab.innerHTML = `${E(c.name)} ${c.r ? `<span style="color:var(--acc)">${E(c.r)}</span>` : ""}${news.includes(c.id) ? ' <span style="background:var(--hot);border-radius:6px;padding:0 6px;font-size:13px;text-shadow:none">NEW</span>' : ""}`;
     };
     const throwOut = async dir => {
@@ -370,7 +371,7 @@ async function openPacks(k, n) {
   oc.innerHTML = `<div class="lab">${all.length}パック 開けた!${allNew.size ? ` NEW ${allNew.size}種類` : ""}</div>
     <div class="sum">${sorted.map(c => `<button class="cd" style="padding:0" data-id="${E(c.id)}">${pic(c)}${allNew.has(c.id) ? '<span class="new">NEW</span>' : ""}${c.r && !["C", "U", "R"].includes(c.r) ? `<span class="n">${E(c.r)}</span>` : ""}</button>`).join("")}</div>
     <div class="row">${S.tickets ? `<button class="go" id="oag">もう1パック</button>` : ""}<button id="ocl">とじる</button></div>`;
-  oc.querySelectorAll("[data-id]").forEach(x => { const c = BY_ID.get(x.dataset.id); if (tier(c) >= 1) holo(x, tier(c)); x.onclick = () => showCard(c); });
+  oc.querySelectorAll("[data-id]").forEach(x => { const c = BY_ID.get(x.dataset.id); if (tier(c) >= 1) holo(x, tier(c), c.r); x.onclick = () => showCard(c); });
   oc.querySelector("#ocl").onclick = () => { ov.remove(); go(tab); };
   oc.querySelector("#oag") && (oc.querySelector("#oag").onclick = () => { ov.remove(); openPacks(k, 1); });
 }

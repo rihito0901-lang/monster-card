@@ -8,6 +8,8 @@ export const HOLO_CSS = `<style>
 .holo.h3>.spk{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;opacity:.45;
   background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.4) 48%,transparent 56%),radial-gradient(circle,#fff 0 .8px,transparent 1.3px);background-size:260% 260%,19px 23px;background-position:var(--mx) var(--my),calc(var(--mx) * .3) calc(var(--my) * .3);
   -webkit-mask:linear-gradient(115deg,transparent 25%,#000 45%,#000 55%,transparent 75%) var(--mx) var(--my)/260% 260%;mask:linear-gradient(115deg,transparent 25%,#000 45%,#000 55%,transparent 75%) var(--mx) var(--my)/260% 260%}
+.holo.gold>.shine{opacity:.7;mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 28%,#ffe9a0 38%,#fffbe6 46%,#ffc63a 52%,#b87800 58%,transparent 70%);background-size:260% 260%;background-position:var(--mx) var(--my);filter:none}
+.holo.gold>.spk{opacity:.7;background:linear-gradient(115deg,transparent 40%,rgba(255,245,200,.45) 48%,transparent 56%),radial-gradient(circle,#fff6c8 0 .9px,transparent 1.4px),radial-gradient(circle,#ffd25a 0 .7px,transparent 1.2px);background-size:260% 260%,17px 21px,11px 13px;background-position:var(--mx) var(--my),calc(var(--mx) * .3) calc(var(--my) * .3),calc(var(--mx) * -.25) calc(var(--my) * .35)}
 </style>`;
 
 const live = new Set();
@@ -19,9 +21,9 @@ function apply(el, px, py) {   // px,py: 0〜1
   el.style.setProperty("--rx", ((0.5 - py) * 18).toFixed(1) + "deg");
 }
 // el(カードの 入れもの)を キラに する。t: 1〜3
-export function holo(el, t) {
+export function holo(el, t, r = "") {
   if (!el || t < 1) return;
-  el.classList.add("holo", "h" + t);
+  el.classList.add("holo", "h" + t); if (r === "UR" || r === "MUR") el.classList.add("gold");
   if (!el.querySelector(":scope>.shine")) { const s = document.createElement("i"); s.className = "shine"; el.append(s); if (t >= 3) { const k = document.createElement("i"); k.className = "spk"; el.append(k); } }
   const mv = e => { const r = el.getBoundingClientRect(); apply(el, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))); };
   el.addEventListener("pointermove", mv);
