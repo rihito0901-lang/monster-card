@@ -1,11 +1,11 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797994637";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797994637";
-import { checkDeck } from "./engine/deck.js?v=1797994637";
-import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797994637";
-import { startBattle } from "./battle.js?v=1797994637";
-import { play, soundOn, setSound } from "./sfx.js?v=1797994637";
-import { playFriend } from "./pvp.js?v=1797994637";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797996281";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797996281";
+import { checkDeck } from "./engine/deck.js?v=1797996281";
+import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797996281";
+import { startBattle } from "./battle.js?v=1797996281";
+import { play, soundOn, setSound, bgm, bgmOn, setBgm } from "./sfx.js?v=1797996281";
+import { playFriend } from "./pvp.js?v=1797996281";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -20,8 +20,8 @@ export function modal(html, mount) {
 }
 export const closeModal = () => $("#modal").classList.remove("on");
 export function showCard(c, extra = "") {
-  modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><div class="cd" style="width:44%;flex:none">${pic(c)}</div>
-    <div class="ctext" style="flex:1">${cardHTML(c)}<p class="sub">${E(SET_NAME[c.set] ?? c.set)} ${E(c.no)} ${c.r ? E(RNAME[c.r] ?? c.r) : ""}</p></div></div>${extra}
+  modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><div class="cd" style="width:52%;flex:none;background:none">${pic(c)}</div>
+    <div class="ctext sm" style="flex:1">${cardHTML(c)}<p class="sub">${E(SET_NAME[c.set] ?? c.set)} ${E(c.no)} ${c.r ? E(RNAME[c.r] ?? c.r) : ""}</p></div></div>${extra}
     <div class="btns"><button data-close>とじる</button></div>`);
 }
 
@@ -420,8 +420,11 @@ async function begin(rival, cards, reg) {
 loadLocal();
 nav(); tk();
 { const sb = document.createElement("button"); sb.id = "snd"; sb.setAttribute("aria-label", "音"); const draw = () => { sb.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${soundOn ? '<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`; sb.setAttribute("aria-pressed", soundOn ? "true" : "false"); };
-  draw(); sb.onclick = () => { setSound(!soundOn); draw(); toast(soundOn ? "音 オン" : "音 オフ"); }; $("#top").insertBefore(sb, $("#tk")); }
-document.addEventListener("click", e => { if (e.target.closest("button") && !e.target.closest("#snd")) play("tap"); }, true);
+  draw(); sb.onclick = () => { setSound(!soundOn); draw(); toast(soundOn ? "効果音 オン" : "効果音 オフ"); }; $("#top").insertBefore(sb, $("#tk"));
+  const mb = document.createElement("button"); mb.id = "mus"; mb.setAttribute("aria-label", "BGM"); const drawM = () => { mb.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 17V5l11-2v12" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.8" fill="currentColor"/>${bgmOn ? "" : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`; mb.setAttribute("aria-pressed", bgmOn ? "true" : "false"); };
+  drawM(); mb.onclick = () => { setBgm(!bgmOn); drawM(); toast(bgmOn ? "BGM オン" : "BGM オフ"); }; $("#top").insertBefore(mb, sb); }
+bgm("menu");
+document.addEventListener("click", e => { if (e.target.closest("button") && !e.target.closest("#snd") && !e.target.closest("#mus")) play("tap"); }, true);
 const welcome = () => modal(`<h2>ようこそ!</h2><p>はじめての プレゼントで <b style="color:var(--acc)">好きな パックを 50パック</b> 引けます。<br>そのあとは 2時間ごとに 5パック 引けます。対戦すると パック +2(勝てば +4)。CPUに 勝つと メダルも もらえて、デッキと 交換できます。</p><div class="btns"><button class="go" id="w">パックを 開ける</button></div>`, b => b.querySelector("#w").onclick = () => { closeModal(); go("pack"); });
 if (S.first) { save(); setTimeout(() => starterGift(welcome), 300); }
 else if (!S.starter) setTimeout(() => starterGift(() => go(tab)), 300);

@@ -70,3 +70,63 @@ export function play(name) {
   unlock(); if (!ctx || !S[name]) return;
   try { S[name](ctx.currentTime + 0.01); } catch { }
 }
+
+// ── BGM(その場で 作る ループ曲)──
+const BKEY = "mcard_bgm";
+export let bgmOn = (() => { try { return localStorage.getItem(BKEY) !== "0"; } catch { return true; } })();
+// 1小節 = 8分音符 8つ。chords: 小節ごとの 和音(MIDI)、mel: 8分ごとの メロディ(0 = 休み)
+const SONGS = {
+  menu: { bpm: 104, vol: 0.5,
+    chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62], [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+    mel: [76, 0, 79, 0, 76, 74, 72, 0, 72, 0, 76, 0, 74, 72, 69, 0, 69, 0, 72, 0, 77, 76, 74, 0, 74, 0, 71, 72, 74, 0, 79, 0,
+      76, 0, 79, 0, 81, 79, 76, 0, 72, 0, 76, 0, 74, 72, 69, 0, 69, 72, 77, 0, 76, 74, 72, 0, 74, 0, 79, 0, 72, 0, 0, 0] },
+  battle: { bpm: 140, vol: 0.45,
+    chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]],
+    mel: [69, 0, 72, 76, 0, 74, 72, 71, 72, 0, 69, 0, 65, 0, 69, 72, 74, 0, 71, 67, 0, 71, 74, 76, 76, 0, 75, 0, 76, 0, 80, 0,
+      81, 0, 79, 76, 0, 79, 81, 84, 84, 0, 81, 77, 0, 74, 77, 81, 77, 0, 74, 72, 0, 74, 77, 74, 76, 0, 0, 80, 0, 83, 0, 0] },
+};
+let cur = null, timer = null, step = 0, nextT = 0, bgmGain = null;
+function bgmTick() {
+  const sg = SONGS[cur]; if (!sg || !ctx) return;
+  const dt = 60 / sg.bpm / 2;
+  while (nextT < ctx.currentTime + 0.15) {
+    const bar = Math.floor(step / 8) % sg.chords.length, i = step % 8, ch = sg.chords[bar], t = nextT;
+    // ベース
+    if (i % 2 === 0) tone(N(ch[0] - 12 - (cur === "battle" && i % 4 === 2 ? -12 : 0)), t, dt * 1.8, { type: cur === "battle" ? "sawtooth" : "triangle", vol: cur === "battle" ? 0.07 : 0.12, out: bgmGain });
+    // 和音の 分散
+    tone(N(ch[i % 3] + 12), t, dt * 0.9, { type: "square", vol: 0.025, out: bgmGain });
+    // ドラム(バトルだけ)
+    if (cur === "battle") { if (i % 4 === 0) tone(110, t, 0.12, { vol: 0.25, to: 40, out: bgmGain }); if (i % 4 === 2) bgmNoise(t, 0.08, 0.08); bgmNoise(t, 0.03, 0.025, 8000); }
+    else if (i % 4 === 2) bgmNoise(t, 0.04, 0.03, 7000);
+    // メロディ
+    const m = sg.mel[step % sg.mel.length]; if (m) { tone(N(m), t, dt * 1.6, { type: "triangle", vol: 0.09, out: bgmGain }); tone(N(m), t, dt * 1.2, { type: "square", vol: 0.02, out: bgmGain }); }
+    step++; nextT += dt;
+  }
+}
+function bgmNoise(t, dur, vol, f = 2500) {
+  const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; fl.type = "highpass"; fl.frequency.value = f;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(bgmGain); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+let want = null;
+export function bgm(name) {
+  want = name;
+  if (!bgmOn) return stopBgm();
+  if (!ctx) return;   // まだ 画面を さわっていない(さわった ときに 始まる)
+  unlock(); if (ctx.state !== "running") return;
+  if (cur === name && timer) return;
+  stopBgm();
+  cur = name; step = 0; nextT = ctx.currentTime + 0.1;
+  bgmGain = ctx.createGain(); bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime); bgmGain.gain.linearRampToValueAtTime(SONGS[name].vol, ctx.currentTime + 1); bgmGain.connect(master);
+  timer = setInterval(bgmTick, 30); bgmTick();
+}
+function stopBgm() {
+  if (timer) clearInterval(timer); timer = null;
+  if (bgmGain && ctx) { const g = bgmGain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(g.gain.value, ctx.currentTime); g.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.4); setTimeout(() => g.disconnect(), 600); }
+  bgmGain = null; cur = null;
+}
+export function setBgm(on) { bgmOn = on; try { localStorage.setItem(BKEY, on ? "1" : "0"); } catch { } if (on && want) bgm(want); else stopBgm(); }
+// 最初に さわった ときに 流しはじめる
+["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, () => { if (bgmOn && want && !timer) setTimeout(() => bgm(want), 50); }, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (ctx) ctx.suspend(); } else if (ctx) { ctx.resume(); } });

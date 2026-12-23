@@ -19,7 +19,7 @@ button.hot{background:var(--hot);font-weight:800}
 button:disabled{opacity:.4;cursor:default}
 h1,h2,h3{line-height:1.1;margin:0}
 img{display:block}
-.pic{display:block;width:100%;aspect-ratio:256/358;background-size:400% 400%;background-repeat:no-repeat;border-radius:inherit}
+.pic{display:block;width:100%;aspect-ratio:256/358;background-size:400% 400%;background-repeat:no-repeat;border-radius:5%/3.6%}
 .face{display:inline-block;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;background:#1a6fa8;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 3px 8px #0006;vertical-align:middle}
 .face .pic{position:absolute;width:210%;left:-55%;top:-42%}
 .ti{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}
@@ -29,8 +29,8 @@ img{display:block}
 <body>
 <style>
 #top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(16,120,190,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.1)}
-#top h1{font-size:19px;font-weight:800;flex:1;letter-spacing:.02em}#top h1 span{color:var(--acc)}
-#snd{min-height:36px;width:40px;padding:0;border-radius:99px;display:grid;place-items:center;background:rgba(255,255,255,.14)}
+#top h1{font-size:18px;font-weight:800;flex:1;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top h1 span{color:var(--acc)}
+#snd,#mus{min-height:36px;width:40px;padding:0;border-radius:99px;display:grid;place-items:center;background:rgba(255,255,255,.14)}
 #top .tk{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 12px;font-weight:800}
 #top .tk b{color:var(--acc)}
 #view{padding:14px 14px 96px;max-width:720px;margin:0 auto}
@@ -42,7 +42,7 @@ img{display:block}
 .note{color:var(--soft);font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.cd{position:relative;aspect-ratio:256/358;border-radius:7px;overflow:hidden;background:#1a6fa8}
+.cd{position:relative;aspect-ratio:256/358;border-radius:7px;overflow:hidden;background:none}
 .cd img,.cd .pic{width:100%;height:100%;object-fit:cover}
 .cd .n{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.75);font-size:12px;font-weight:800;border-radius:8px;padding:0 6px}
 .cd.no .pic{filter:grayscale(1) brightness(.35)}
@@ -54,7 +54,7 @@ img{display:block}
 #modal.on{display:flex}
 #modal .box{background:#1683c9;border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:calc(100% - 56px);overflow:auto;overscroll-behavior:contain;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #modal h2{font-size:19px;margin-bottom:10px}
-.ctext h3{font-size:18px;margin:8px 0}
+.ctext h3{font-size:18px;margin:8px 0}.ctext.sm{font-size:13px;line-height:1.4}.ctext.sm h3{font-size:15px;margin:2px 0 4px}.ctext.sm p{font-size:13px;margin:3px 0}.ctext.sm .sub,.ctext.sm .rule{font-size:11.5px}
 .ctext h3 small{font-size:13px;color:var(--soft);font-weight:500}
 .ctext p{margin:6px 0;font-size:15px}
 .ctext .sub{color:var(--soft);font-size:13px}
@@ -69,6 +69,6 @@ img{display:block}
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div id="toast" role="status"></div>
 <div id="battle" hidden></div>
-<script type="module" src="js/app.js?v=1797994637"></script>
+<script type="module" src="js/app.js?v=1797996281"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797994637";
-import { CpuAgent } from "./engine/ai.js?v=1797994637";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994637";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994637";
-import { play } from "./sfx.js?v=1797994637";
-import { S, save } from "./store.js?v=1797994637";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994637";
+import { Game, REG } from "./engine/game.js?v=1797996281";
+import { CpuAgent } from "./engine/ai.js?v=1797996281";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797996281";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797996281";
+import { play, bgm } from "./sfx.js?v=1797996281";
+import { S, save } from "./store.js?v=1797996281";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797996281";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
@@ -55,6 +55,13 @@ const CSS = `<style>
 @keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #battle .opp .slot{transform:none}
 #battle .who{font-weight:800}
+#battle .hand button{touch-action:pan-x;-webkit-touch-callout:none}
+#battle .hand button.lift{opacity:.35}
+#battle .drag{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-70%) rotate(-4deg);filter:drop-shadow(0 12px 18px #000a)}
+#battle .drag .pic{border-radius:6px}
+#battle .slot.tgt:not(.has){outline:2px dashed #ffd23f!important}
+#battle .over{outline:3px solid #fff!important;box-shadow:0 0 18px #ffd23f!important}
+#battle .half.drop{border-color:#ffd23f;border-style:dashed}
 #battle .half{margin:0 2px;padding:1px 0;border-radius:16px;border:1.5px solid rgba(255,255,255,.16);background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.06));box-shadow:inset 0 0 24px rgba(0,0,0,.25)}
 #battle .half.me{background:linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.14))}
 #battle .half.turn{border-color:rgba(255,210,63,.7);box-shadow:inset 0 0 24px rgba(0,0,0,.25),0 0 14px rgba(255,210,63,.35)}
@@ -124,11 +131,12 @@ export class HumanAgent {
 export class BattleUI {
   constructor(rival) { this.rival = rival; this.acts = null; this.pend = null; this.logLine = ""; this.quit = false; }
   open() {
+    bgm("battle");
     const r = root(); r.hidden = false; document.body.style.overflow = "hidden";
     r.innerHTML = CSS + `<div id="bb" style="display:contents"></div>`;
     this.render();
   }
-  close() { const r = root(); r.hidden = true; r.innerHTML = ""; document.body.style.overflow = ""; }
+  close() { bgm("menu"); const r = root(); r.hidden = true; r.innerHTML = ""; document.body.style.overflow = ""; }
   get my() { return this.g.P[0]; } get op() { return this.g.P[1]; }
 
   // ── エンジンからの お知らせ ──
@@ -195,7 +203,7 @@ export class BattleUI {
       <div class="hand">${me.hand.map(c => `<button data-h="${c.uid}" class="${myTurn && can(c) ? "can" : ""}">${pic(c)}</button>`).join("")}</div>
       <div class="ctl"><button id="bLog">ログ</button><button id="bMenu">メニュー</button><button class="${myTurn ? "go" : ""}" id="bEnd" ${myTurn ? "" : "disabled"}>${this.pend ? "やめる" : myTurn ? "番を 終える" : "相手の 番…"}</button></div>
       </div>`;
-    bb.querySelectorAll("[data-h]").forEach(b => b.onclick = () => this.tapHand(Number(b.dataset.h)));
+    bb.querySelectorAll("[data-h]").forEach(b => { b.onclick = () => { if (this.dragged) { this.dragged = false; return; } this.tapHand(Number(b.dataset.h)); }; this.dragSetup(b); });
     bb.querySelectorAll("[data-u]").forEach(b => b.onclick = () => this.tapSlot(Number(b.dataset.u)));
     bb.querySelector("[data-st]") && (bb.querySelector("[data-st]").onclick = () => this.tapStadium());
     bb.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => b.dataset.tr === "0" ? this.showList("あなたの トラッシュ", me.discard) : this.showList(`${this.rival.name}の トラッシュ`, op.discard));
@@ -213,14 +221,14 @@ export class BattleUI {
   sheet(html, mount) {
     let m = root().querySelector(".sh");
     if (!m) { m = document.createElement("div"); m.className = "sh"; root().append(m); }
-    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#1683c9;border-radius:18px 18px 0 0;width:100%;max-height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
+    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#1683c9;border-radius:18px 18px 0 0;width:100%;max-height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}.sh .crow{display:flex;gap:10px;align-items:flex-start}.sh .cimg{width:52%;flex:none;filter:drop-shadow(0 4px 10px #0006)}.sh .ctx{flex:1;min-width:0;font-size:12.5px;line-height:1.4}.sh .ctx h3{font-size:15px;margin:2px 0 4px}.sh .ctx h3 small{font-size:11px}.sh .ctx p{margin:3px 0;font-size:12.5px}.sh .ctx .sub,.sh .ctx .rule{font-size:11.5px}.sh .ctx .ti{width:1.05em;height:1.05em}</style><div class="in ctext">${html}</div>`;
     m.onclick = e => { if (e.target === m) this.closeSheet(); };
     m.querySelectorAll("[data-x]").forEach(x => x.onclick = () => this.closeSheet());
     mount?.(m);
     return m;
   }
   closeSheet() { root().querySelector(".sh")?.remove(); }
-  cardRow(c, extra = "") { return `<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:10px"><div style="width:36%;flex:none">${pic(c)}</div><div style="flex:1">${cardHTML(c)}${extra}</div></div>`; }
+  cardRow(c, extra = "") { return `<div class="crow"><div class="cimg">${pic(c)}</div><div class="ctx">${cardHTML(c)}${extra}</div></div>`; }
   showList(title, cards) { this.sheet(`<h2>${E(title)}(${cards.length}枚)</h2><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cards.map(c => `<div class="cd">${pic(c)}</div>`).join("") || '<p class="note">なし</p>'}</div><div class="btns"><button data-x>とじる</button></div>`); }
   menu() {
     this.sheet(`<h2>メニュー</h2><p class="note">相手: ${E(this.rival.name)}${this.rival.pvp ? "(プレイヤー)" : `(${LV[this.rival.level ?? 1]})`} ・ ${E(this.g.R.name)}</p><div class="btns">
@@ -260,6 +268,61 @@ export class BattleUI {
         this.pend = { targets: new Map(b.xs.map(a => [a.to, a])), label: b.label }; this.render(); this.say(`${b.label}: 光っている モンスターを タップ`);
       });
     });
+  }
+  // ── 長おし(または 上に スライド)で 手札を つかんで、出したい 場所に はなす ──
+  handActs(uid) {
+    const c = this.my.hand.find(x => x.uid === uid); if (!c || !this.acts) return [];
+    return this.acts.filter(a => a.uid !== undefined && this.my.hand.find(h => h.uid === a.uid)?.id === c.id);
+  }
+  dragSetup(btn) {
+    const uid = Number(btn.dataset.h);
+    let st = null, timer = null, ghost = null, over = null, hot = [];
+    const clear = () => { clearTimeout(timer); timer = null; };
+    const targetAt = (x, y) => { const el = document.elementFromPoint(x, y); return el; };
+    const begin = e => {
+      const acts = this.handActs(uid); if (!acts.length || this.pend) return;
+      this.dragged = true; play("flip");
+      const r = btn.getBoundingClientRect();
+      ghost = document.createElement("div"); ghost.className = "drag"; ghost.innerHTML = btn.innerHTML;
+      ghost.style.width = r.width * 1.25 + "px"; root().append(ghost); move(st.x, st.y);
+      btn.classList.add("lift");
+      // 置ける ところを 光らせる
+      const to = new Set(acts.filter(a => a.to !== undefined).map(a => a.to));
+      hot = [...root().querySelectorAll("[data-u]")].filter(el => to.has(Number(el.dataset.u)));
+      hot.forEach(el => el.classList.add("tgt"));
+      if (acts.some(a => a.t === "bench")) root().querySelectorAll(".half.me .bench .slot:not(.has)").forEach(el => { el.classList.add("tgt"); hot.push(el); });
+      if (acts.some(a => ["item", "supporter", "stadium"].includes(a.t))) { const h = root().querySelector(".half.me"); h.classList.add("drop"); hot.push(h); }
+    };
+    const move = (x, y) => { if (!ghost) return; ghost.style.left = x + "px"; ghost.style.top = y + "px"; const el = targetAt(x, y); const t = el?.closest("[data-u], .half.me .bench .slot, .half.me"); if (over !== t) { over?.classList.remove("over"); over = t; over?.classList.add("over"); } };
+    const drop = (x, y) => {
+      const el = targetAt(x, y); const acts = this.handActs(uid);
+      hot.forEach(h => h.classList.remove("tgt", "drop")); over?.classList.remove("over"); ghost?.remove(); ghost = null; btn.classList.remove("lift");
+      if (!el || el.closest(".tray") || !acts.length) return;
+      const slot = el.closest("[data-u]");
+      if (slot) { const a = acts.find(a => a.to === Number(slot.dataset.u)); if (a) return this.finish(a); }
+      if (el.closest(".half.me")) {
+        const b = acts.find(a => a.t === "bench"); if (b && (el.closest(".bench") || !slot)) return this.finish(b);
+        const u = acts.find(a => ["item", "supporter", "stadium"].includes(a.t)); if (u) return this.finish(u);
+      }
+      if (el.closest(".half, .log")) { const u = acts.find(a => ["item", "supporter", "stadium"].includes(a.t)); if (u) return this.finish(u); }
+      this.say("そこには 出せません");
+    };
+    btn.addEventListener("pointerdown", e => {
+      if (e.button > 0) return;
+      st = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.dragged = false;
+      timer = setTimeout(() => { timer = null; if (st) { try { btn.setPointerCapture(st.id); } catch { } begin(); } }, 260);
+    });
+    btn.addEventListener("pointermove", e => {
+      if (!st) return;
+      if (ghost) { e.preventDefault(); return move(e.clientX, e.clientY); }
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (timer && dy < -14 && Math.abs(dy) > Math.abs(dx)) { clear(); try { btn.setPointerCapture(st.id); } catch { } begin(); move(e.clientX, e.clientY); return; }
+      if (timer && Math.hypot(dx, dy) > 10) { clear(); st = null; }   // 横に うごかした = 手札の スクロール
+    });
+    const up = e => { clear(); if (ghost) drop(e.clientX, e.clientY); st = null; };
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointercancel", () => { clear(); if (ghost) { hot.forEach(h => h.classList.remove("tgt", "drop")); over?.classList.remove("over"); ghost.remove(); ghost = null; btn.classList.remove("lift"); } st = null; });
+    btn.addEventListener("contextmenu", e => e.preventDefault());
   }
   tapSlot(u) {
     const g = this.g, s = this.slotByUid(u); if (!s) return;
@@ -311,10 +374,11 @@ export class BattleUI {
       const lbl = (x, i) => { const c = isS ? this.g.top(x) : x; const extra = isS ? `<span class="n">${Math.max(0, this.g.maxHp(x) - x.dmg)}</span>` : ""; return `<button class="cd" style="padding:0;${sel.has(i) ? "outline:3px solid #ffd23f" : ""}" data-i="${i}">${pic(c)}${extra}${isS ? `<span class="new" style="background:#0009">${x.owner === 0 ? "自分" : "相手"}</span>` : ""}</button>`; };
       const draw = m => {
         const n = units ? [...sel].reduce((a, i) => a + units[i], 0) : sel.size;
-        const goal = units ? `${n}/${req.cost}` : req.min === req.max ? `${n}/${req.max}` : `${n}(${req.min}〜${req.max})`;
+        const goal = units ? `${n} / ${req.cost}` : `${n} / ${req.max}`;
+        const okLabel = enough() ? `決定 ${goal}` : units ? `あと ${req.cost - n} 選んでね` : `あと ${req.min - n}枚 選んでね`;
         m.querySelector(".in").innerHTML = `<h2>${E(fixLog(req.title))}</h2>${req.shown?.length ? `<p class="note">見た カード: ${req.shown.map(c => E(c.name)).join("、")}</p>` : ""}
           <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${arr.map(lbl).join("")}</div>
-          <div class="btns">${req.max === 1 && req.min === 1 && !units ? "" : `<button class="go" id="ok" ${enough() ? "" : "disabled"}>決定(${goal})</button>`}${req.min === 0 ? '<button id="no">選ばない</button>' : ""}<button id="see">盤面を 見る</button></div>`;
+          <div class="btns">${req.max === 1 && req.min === 1 && !units ? "" : `<button class="go" id="ok" ${enough() ? "" : "disabled"}>${okLabel}</button>`}${req.min === 0 ? '<button id="no">選ばない</button>' : ""}<button id="see">盤面を 見る</button></div>`;
         m.querySelectorAll("[data-i]").forEach(x => x.onclick = () => {
           const i = Number(x.dataset.i);
           if (req.max === 1 && req.min === 1 && !units) return done([i]);
