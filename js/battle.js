@@ -16,12 +16,14 @@ const CSS = `<style>
 #battle .bar b{font-size:13px}
 #battle .bar .sp{flex:1}
 #battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
-#battle .bench{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 2%}
+#battle{--bw:min(calc((100vw - 36px) / 5),8.5vh);--aw:min(25vw,118px,12vh);--hw:min(19vw,92px,10vh)}
+@supports(height:1dvh){#battle{--bw:min(calc((100vw - 36px) / 5),8.5dvh);--aw:min(25vw,118px,12dvh);--hw:min(19vw,92px,10dvh)}}
+#battle .bench{display:grid;grid-template-columns:repeat(5,var(--bw));justify-content:center;gap:4px}
 #battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
 #battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
 #battle .slot.has{outline:0;box-shadow:0 4px 10px #0007}
 #battle .slot .pic{width:100%;height:100%;border-radius:6px}
-#battle .act{width:min(25vw,118px);justify-self:center}
+#battle .act{width:var(--aw);justify-self:center}
 #battle .hp{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);font-size:10px;font-weight:800;text-align:center;border-radius:0 0 6px 6px;line-height:1.35}
 #battle .act .hp{font-size:12px}
 #battle .hp.lo{color:#ff8b7f}
@@ -38,10 +40,10 @@ const CSS = `<style>
 @keyframes up{to{transform:translate(-50%,-36px);opacity:0}}
 #battle .ko{animation:ko .6s}
 @keyframes ko{50%{filter:brightness(3) saturate(0)}}
-#battle .stad{width:min(15vw,64px)}
-#battle .log{text-align:center;font-size:13px;min-height:2.6em;padding:2px 8px;color:#fff;text-shadow:0 1px 2px #000;display:flex;align-items:center;justify-content:center}
-#battle .hand{display:flex;gap:5px;overflow-x:auto;padding:6px 4px 4px;min-height:calc(min(19vw,92px) * 1.4 + 10px)}
-#battle .hand button{flex:none;width:min(19vw,92px);padding:0;border-radius:6px;background:none;position:relative}
+#battle .stad{width:min(13vw,52px);flex:none}
+#battle .log{text-align:center;font-size:13px;min-height:2.6em;padding:2px 8px;flex:1;gap:8px;color:#fff;text-shadow:0 1px 2px #000;display:flex;align-items:center;justify-content:center}
+#battle .hand{display:flex;gap:5px;overflow-x:auto;padding:6px 4px 4px;flex:none;min-height:calc(var(--hw) * 1.4 + 10px)}
+#battle .hand button{flex:none;width:var(--hw);padding:0;border-radius:6px;background:none;position:relative}
 #battle .hand button .pic{border-radius:6px}
 #battle .hand button.can{box-shadow:0 0 0 2px #ffd23f}
 #battle .hand button:not(.can){filter:brightness(.8)}
@@ -103,7 +105,7 @@ export class BattleUI {
     if (e.k === "end") return;
     if (cpu) await sleep(260);
   }
-  say(t) { this.logLine = fixLog(t); const el = root().querySelector(".log"); if (el) el.textContent = this.logLine; }
+  say(t) { this.logLine = fixLog(t); const el = root().querySelector(".log > span"); if (el) el.textContent = this.logLine; }
   banner(t) { root().querySelectorAll(".banner").forEach(x => x.remove()); const b = document.createElement("div"); b.className = "banner"; b.textContent = t; root().append(b); setTimeout(() => b.remove(), 1150); }
   float(slot, t, heal) { const el = root().querySelector(`[data-u="${slot?.uid}"]`); if (!el) return; const f = document.createElement("div"); f.className = "fl" + (heal ? " h" : ""); f.textContent = t; el.append(f); setTimeout(() => f.remove(), 900); }
   flash(slot) { const el = root().querySelector(`[data-u="${slot?.uid}"]`); el?.classList.add("ko"); }
@@ -133,8 +135,7 @@ export class BattleUI {
       <div class="bar"><span class="who">${E(this.rival.name)}</span><span class="sp"></span><span>手札<b>${op.hand.length}</b></span><span>山札<b>${op.deck.length}</b></span><span>トラッシュ<b>${op.discard.length}</b></span>${pz(op)}</div>
       <div class="bench opp">${bench(op, false)}</div>
       <div class="mid"><span></span>${this.slotHTML(op.active, true, false)}<span></span></div>
-      <div class="mid" style="grid-template-columns:1fr auto 1fr"><span></span>${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span></span></div>
-      <div class="log">${E(this.logLine)}</div>
+      <div class="log">${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
       <div class="mid"><span></span>${this.slotHTML(me.active, true, true)}<span></span></div>
       <div class="bench">${bench(me, true)}</div>
       <div class="bar"><span class="who">あなた</span><span class="sp"></span><span>山札<b>${me.deck.length}</b></span><button data-tr="0" style="min-height:28px;padding:0 8px;font-size:12px">トラッシュ ${me.discard.length}</button>${pz(me)}</div>
