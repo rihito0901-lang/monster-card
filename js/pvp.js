@@ -2,10 +2,10 @@
 //   同じ 合言葉の 部屋に 2人 そろうと 始まる。部屋の 中で 名前(peer)が 小さい ほうが「親」で 対戦を 動かし、
 //   もう 1人(子)には 盤面(子から 見た 形)と「選んでね」を 送る。メッセージは 落ちる ことが あるので
 //   盤面は いつも まるごと 送り、「選んでね」は 答えが 来るまで くり返す。
-import { Game, REG } from "./engine/game.js?v=1797996281";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797996281";
-import { CARDS, BY_ID } from "./cat.js?v=1797996281";
-import { BattleUI, HumanAgent } from "./battle.js?v=1797996281";
+import { Game, REG } from "./engine/game.js?v=1798008993";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1798008993";
+import { CARDS, BY_ID } from "./cat.js?v=1798008993";
+import { BattleUI, HumanAgent } from "./battle.js?v=1798008993";
 
 const CI = new Map(CARDS.map((c, i) => [c.id, i]));
 const ci = c => CI.get(c.id) ?? 0;
@@ -134,6 +134,7 @@ function runHost({ link, cards, reg, nick, opNick, setLeft }) {
     link.on(msg => {
       if (msg.t === "deck" && !guestCards) guestCards = msg;
       if (msg.t === "ans" && asks.has(msg.id)) { const a = asks.get(msg.id); asks.delete(msg.id); clearInterval(a.iv); a.res(msg.v); }
+      if (msg.t === "stamp" && ui) ui.showStamp(1, String(msg.s).slice(0, 4));
       if (msg.t === "quit" && g && !g.over) { g.end(0, `${opNick}さんが こうさんした`); flushAsks(); }
     });
     const flushAsks = () => { for (const [, a] of asks) { clearInterval(a.iv); a.res(a.kind === "action" ? { t: "end" } : []); } asks.clear(); };
@@ -166,11 +167,11 @@ function runHost({ link, cards, reg, nick, opNick, setLeft }) {
       g = new Game({ decks: [expand(fix(cards), BY_ID), expand(fix(theirs), BY_ID)], agents: [human, remote], reg, names: [String(nick).slice(0, 12) || "あなた", opNick],
         view: { ev: (gg, e) => {
           const big = ["turn", "damage", "ko", "heal", "prize", "coin", "promote", "end"].includes(e.k);
-          link.send({ t: "ev", e: { k: e.k, u: e.slot?.uid, v: e.v, heads: e.heads, p: e.p === undefined ? undefined : 1 - e.p, text: e.text }, ...(big ? { s: snapFor(gg, 1) } : {}) });
+          link.send({ t: "ev", e: { k: e.k, u: e.slot?.uid, v: e.v, heads: e.heads, p: e.p === undefined ? undefined : 1 - e.p, text: e.text, to: e.target?.uid, atk: e.atk?.name, c: e.card?.id, weak: e.weak, label: e.label, mega: e.mega }, ...(big ? { s: snapFor(gg, 1) } : {}) });
           if (!big) { clearTimeout(stT); stT = setTimeout(() => link.send({ t: "state", s: snapFor(gg, 1) }), 150); }
           return ui.ev(gg, e);
         } } });
-      ui.g = g; ui.human = human;
+      ui.g = g; ui.human = human; ui.sendStamp = s => link.send({ t: "stamp", s });
       started = true;
       await link.send({ t: "start", reg, nick });
       ui.open();
@@ -219,10 +220,11 @@ function runGuest({ link, cards, nick, opNick, setLeft }) {
     const finish = async () => { if (ended) return; ended = true; clearInterval(hello); const w = g.winner; await ui.result(w); ui.close(); resolve(w); };
     const handle = async msg => {
       if (msg.t === "start" && !started) { started = true; ui.open(); return; }
+      if (msg.t === "stamp") { ui.showStamp(1, String(msg.s).slice(0, 4)); return; }
       if (!started) return;
       if (msg.s) g.apply(msg.s);
       if (msg.t === "ev") {
-        const e = { ...msg.e, slot: g.findSlot(msg.e.u) };
+        const e = { ...msg.e, slot: g.findSlot(msg.e.u), target: msg.e.to !== undefined ? g.findSlot(msg.e.to) : undefined, atk: msg.e.atk ? { name: msg.e.atk } : undefined, card: msg.e.c ? BY_ID.get(msg.e.c) : undefined };
         if (e.k === "log") g.log.push(e.text);
         await ui.ev(g, e);
       }
@@ -251,6 +253,7 @@ function runGuest({ link, cards, nick, opNick, setLeft }) {
     link.on(msg => { q.push(msg); pump(); });
     // こうさん・相手が いなくなった
     ui.onQuit = () => { link.send({ t: "quit" }); };
+    ui.sendStamp = s => link.send({ t: "stamp", s });
     setLeft(() => { if (!ended) { g.over = true; g.reason = `${opNick}さんが いなくなった`; g.winner = 0; if (!started) { ended = true; clearInterval(hello); resolve(-2); } else finish(); } });
     // デッキを 送る(始まるまで くり返す)
     const hello = setInterval(() => { if (!started) link.send({ t: "deck", cards, nick }); }, 1500);

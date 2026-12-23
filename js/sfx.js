@@ -130,3 +130,24 @@ export function setBgm(on) { bgmOn = on; try { localStorage.setItem(BKEY, on ? "
 // 最初に さわった ときに 流しはじめる
 ["pointerdown", "touchend", "keydown"].forEach(ev => addEventListener(ev, () => { if (bgmOn && want && !timer) setTimeout(() => bgm(want), 50); }, { passive: true }));
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (ctx) ctx.suspend(); } else if (ctx) { ctx.resume(); } });
+
+// ── ワザ・演出の 音(タイプ別)──
+Object.assign(S, {
+  lunge: t => noise(t, 0.22, { f: 600, to: 2600, vol: 0.22, q: 0.8 }),
+  land: t => { tone(120, t, 0.12, { vol: 0.25, to: 60 }); noise(t, 0.06, { f: 1800, vol: 0.12 }); },
+  bigdmg: t => { tone(90, t, 0.5, { vol: 0.45, to: 30 }); noise(t, 0.45, { f: 1200, to: 100, vol: 0.45, type: "lowpass" }); noise(t, 0.08, { f: 5000, vol: 0.25 }); },
+  shatter: t => { for (let i = 0; i < 10; i++) tone(2000 + Math.random() * 3000, t + i * 0.025, 0.12, { type: "triangle", vol: 0.05 }); noise(t, 0.4, { f: 6000, vol: 0.2, type: "highpass" }); tone(80, t, 0.5, { vol: 0.3, to: 30 }); },
+  coinspin: t => { for (let i = 0; i < 10; i++) tone(N(96), t + i * 0.09, 0.04, { type: "square", vol: 0.025 }); },
+  stamp: t => { tone(N(84), t, 0.08, { type: "sine", vol: 0.12, to: N(96) }); tone(N(91), t + 0.07, 0.15, { type: "sine", vol: 0.1 }); },
+  weak: t => { tone(N(88), t, 0.12, { type: "square", vol: 0.05 }); tone(N(95), t + 0.08, 0.2, { type: "square", vol: 0.05 }); },
+  a_fire: t => { noise(t, 0.6, { f: 400, to: 2500, vol: 0.35, q: 0.6 }); for (let i = 0; i < 8; i++) noise(t + 0.1 + Math.random() * 0.4, 0.04, { f: 3000, vol: 0.15 }); tone(70, t, 0.5, { vol: 0.25, to: 40 }); },
+  a_water: t => { noise(t, 0.5, { f: 900, to: 300, vol: 0.35, type: "lowpass" }); for (let i = 0; i < 6; i++) tone(500 + Math.random() * 700, t + i * 0.05, 0.08, { vol: 0.08, to: 1500 }); },
+  a_grass: t => { for (let i = 0; i < 6; i++) noise(t + i * 0.06, 0.1, { f: 4000, vol: 0.12, q: 2 }); tone(N(76), t + 0.1, 0.2, { type: "triangle", vol: 0.08 }); tone(N(83), t + 0.2, 0.25, { type: "triangle", vol: 0.08 }); },
+  a_thunder: t => { for (let i = 0; i < 5; i++) { tone(200 + Math.random() * 1500, t + i * 0.05, 0.05, { type: "square", vol: 0.1, to: 80 }); noise(t + i * 0.05, 0.05, { f: 5000, vol: 0.25 }); } tone(60, t + 0.2, 0.6, { type: "sawtooth", vol: 0.08, to: 40 }); },
+  a_fight: t => { tone(150, t, 0.2, { vol: 0.5, to: 45 }); noise(t, 0.12, { f: 800, vol: 0.45, type: "lowpass" }); noise(t + 0.02, 0.05, { f: 3500, vol: 0.2 }); },
+  a_mind: t => { tone(N(72), t, 0.6, { vol: 0.12, to: N(96) }); tone(N(79), t + 0.05, 0.6, { vol: 0.08, to: N(91) }); tone(N(84), t + 0.1, 0.5, { type: "triangle", vol: 0.06, to: N(108) }); },
+  a_dark: t => { noise(t, 0.25, { f: 3000, to: 300, vol: 0.35, q: 1.2 }); tone(N(40), t, 0.5, { type: "sawtooth", vol: 0.06, to: N(28) }); },
+  a_steel: t => { [523, 1397, 2489, 3329].forEach((f, i) => tone(f, t, 0.6 - i * 0.1, { type: "sine", vol: 0.08 })); noise(t, 0.04, { f: 6000, vol: 0.3 }); },
+  a_dragon: t => { tone(N(36), t, 0.7, { type: "sawtooth", vol: 0.12, to: N(31) }); noise(t, 0.7, { f: 300, to: 1200, vol: 0.3, q: 0.7 }); tone(N(48), t + 0.1, 0.5, { type: "square", vol: 0.05, to: N(43) }); },
+  a_none: t => { noise(t, 0.2, { f: 1500, vol: 0.3 }); tone(220, t, 0.15, { vol: 0.25, to: 80 }); },
+});

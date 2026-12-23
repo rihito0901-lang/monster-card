@@ -1,17 +1,18 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797996281";
-import { CpuAgent } from "./engine/ai.js?v=1797996281";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797996281";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797996281";
-import { play, bgm } from "./sfx.js?v=1797996281";
-import { S, save } from "./store.js?v=1797996281";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797996281";
+import { Game, REG } from "./engine/game.js?v=1798008993";
+import { CpuAgent } from "./engine/ai.js?v=1798008993";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1798008993";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1798008993";
+import { play, bgm } from "./sfx.js?v=1798008993";
+import { FX, FX_CSS } from "./fx.js?v=1798008993";
+import { S, save } from "./store.js?v=1798008993";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1798008993";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
 const fixLog = t => String(t).replace(/ダメカンを\s*(\d+)個/g, (_, n) => `${n * 10}ダメージ`).replace(/ダメカン/g, "ダメージ");
 
-const CSS = `<style>
+const CSS = `<style>${FX_CSS}
 #battle{position:fixed;inset:0;z-index:12;background:repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px),radial-gradient(ellipse 90% 60% at 50% 50%,#23966a,#0f5c3d 60%,#062b1c 100%),#0b4a30;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px 0;user-select:none;-webkit-user-select:none;overflow:hidden}
 #battle .bar{display:flex;align-items:center;gap:8px;font-size:11px;padding:3px 4px;color:#e8fff1;white-space:nowrap}
 #battle .bar .who{overflow:hidden;text-overflow:ellipsis;max-width:40%}
@@ -55,6 +56,11 @@ const CSS = `<style>
 @keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #battle .opp .slot{transform:none}
 #battle .who{font-weight:800}
+#battle .board{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;transform:perspective(1000px) rotateX(15deg);transform-origin:50% 70%;transform-style:flat}
+#battle .log .emb{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;opacity:.16;pointer-events:none}
+#battle .stbtn{min-height:30px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.14);font-size:18px}
+#battle .stpal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#battle .stpal button{font-size:34px;min-height:64px;background:rgba(255,255,255,.12);border-radius:14px}
 #battle .hand button{touch-action:pan-x;-webkit-touch-callout:none}
 #battle .hand button.lift{opacity:.35}
 #battle .drag{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-70%) rotate(-4deg);filter:drop-shadow(0 12px 18px #000a)}
@@ -129,7 +135,7 @@ export class HumanAgent {
 }
 
 export class BattleUI {
-  constructor(rival) { this.rival = rival; this.acts = null; this.pend = null; this.logLine = ""; this.quit = false; }
+  constructor(rival) { this.fx = new FX(root); this.rival = rival; this.acts = null; this.pend = null; this.logLine = ""; this.quit = false; }
   open() {
     bgm("battle");
     const r = root(); r.hidden = false; document.body.style.overflow = "hidden";
@@ -142,16 +148,39 @@ export class BattleUI {
   // ── エンジンからの お知らせ ──
   async ev(g, e) {
     if (this.quit && e.k !== "end") return;
-    const cpu = g.cur === 1 || this.setupCpu;
-    if (e.k === "log") { if (/エネルギー.*つけた|つけた/.test(e.text)) play("energy"); else if (/出した|進化|覚星/.test(e.text)) play("play"); this.say(e.text); await sleep(cpu ? 420 : 160); return; }
-    this.render();
-    if (e.k === "turn") { play("turn"); this.banner(e.p === 0 ? "あなたの 番" : `${this.rival.name}の 番`); await sleep(700); return; }
-    if (e.k === "coin") { play("coin"); this.banner(`コイン: ${e.heads ? "おもて" : "うら"}`); await sleep(800); return; }
-    if (e.k === "damage") { play("hit"); this.float(e.slot, `-${e.v}`); await sleep(cpu ? 520 : 380); return; }
-    if (e.k === "heal") { play("heal"); this.float(e.slot, `+${e.v}`, true); await sleep(380); return; }
-    if (e.k === "ko") { play("ko"); this.flash(e.slot); await sleep(650); return; }
-    if (e.k === "end") return;
+    const cpu = g.cur === 1 || this.setupCpu, R = () => root();
+    if (e.k === "log") { this.say(e.text); await sleep(cpu ? 420 : 160); return; }
+    // カードが 飛ぶ 前の 場所(手札)を 覚えておく
+    const card = e.card ?? (e.slot && e.k === "bench" ? g.top(e.slot) : null);
+    const actor = e.p ?? e.slot?.owner ?? g.cur;
+    let from = null;
+    if (card && ["bench", "evolve", "attach", "tool", "trainer", "stadium"].includes(e.k)) {
+      const h = actor === 0 ? R().querySelector(`[data-h="${card.uid}"]`) : null;
+      from = (h ?? R().querySelector(actor === 0 ? ".tray .hand" : ".ohand"))?.getBoundingClientRect() ?? null;
+    }
+    const koEl = e.k === "ko" ? R().querySelector(`[data-u="${e.slot?.uid}"]`) : null;
+    if (e.k !== "ko") this.render();
+    const at = u => R().querySelector(`[data-u="${u}"]`);
+    switch (e.k) {
+      case "turn": play("turn"); this.banner(e.p === 0 ? "あなたの 番" : `${this.rival.name}の 番`); await sleep(700); return;
+      case "coin": await this.fx.coin(e.heads, e.label); return;
+      case "bench": case "evolve": case "tool": await this.fx.fly(card, from, at(e.slot?.uid)); if (e.k === "evolve") play(e.mega ? "r3" : "r1"); return;
+      case "attach": if (from) await this.fx.fly(card, from, at(e.slot?.uid)); else play("energy"); { const el = at(e.slot?.uid); if (el) { const r = el.getBoundingClientRect(); this.fx.ring(r.left + r.width / 2, r.top + r.height / 2, "#ffd23f", r.width); } } play("energy"); return;
+      case "trainer": await this.fx.showBig(card, from); return;
+      case "stadium": await this.fx.fly(card, from, R().querySelector(".stad")); return;
+      case "attack_start": { const top = e.slot ? g.top(e.slot) : null; await this.fx.attack(at(e.slot?.uid), at(e.target?.uid), e.atk?.name ?? "", top?.type); return; }
+      case "damage": this.fx.number(at(e.slot?.uid), e.v, { weak: e.weak }); await sleep(cpu ? 600 : 480); return;
+      case "status_tick": this.fx.number(at(e.slot?.uid), e.v); await sleep(450); return;
+      case "heal": play("heal"); this.fx.number(at(e.slot?.uid), e.v, { heal: true }); await sleep(420); return;
+      case "ko": await this.fx.shatter(koEl, e.slot ? g.top(e.slot) : null); this.render(); return;
+      case "end": return;
+    }
     if (cpu) await sleep(260);
+  }
+  showStamp(who, s) { this.fx.stamp(who, s, root().querySelector(who ? ".bar .plate" : ".tray .bar .plate")); }
+  stampMenu() {
+    const L = ["👍", "😆", "😮", "😢", "🔥", "👏", "🙏", "💦"];
+    this.sheet(`<h2>スタンプ</h2><div class="stpal">${L.map(x => `<button data-s="${x}">${x}</button>`).join("")}</div><div class="btns"><button data-x>とじる</button></div>`, m => m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { this.closeSheet(); this.showStamp(0, b.dataset.s); this.sendStamp?.(b.dataset.s); }));
   }
   say(t) { this.logLine = fixLog(t); const el = root().querySelector(".log > span"); if (el) el.textContent = this.logLine; }
   banner(t) { root().querySelectorAll(".banner").forEach(x => x.remove()); const b = document.createElement("div"); b.className = "banner"; b.textContent = t; root().append(b); setTimeout(() => b.remove(), 1150); }
@@ -187,22 +216,25 @@ export class BattleUI {
     bb.innerHTML = `
       <div class="bar"><span class="plate">${face(this.rival.face)}<span class="who">${E(this.rival.name)}</span></span><span class="sp"></span></div>
       <div class="ohand" aria-label="相手の 手札 ${op.hand.length}枚">${ohand(op.hand.length)}</div>
+      <div class="board">
       <div class="half opp ${curMe ? "" : "turn"}">
       <div class="hl">${trashP(op, 1)}${deckP(op)}</div>
       <div class="hc"><div class="bench opp">${bench(op, false)}</div><div class="actrow">${this.slotHTML(op.active, true, false)}</div></div>
       <div class="hr">${prz(op)}</div>
       </div>
-      <div class="log">${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
+      <div class="log"><svg class="emb" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 26l6.5 14.5 15.5 1.5-11.7 10.4 3.4 15.6L50 60l-13.7 8 3.4-15.6L28 42l15.5-1.5z" fill="#fff"/></svg>${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
       <div class="half me ${curMe ? "turn" : ""}">
       <div class="hl">${prz(me)}</div>
       <div class="hc"><div class="actrow">${this.slotHTML(me.active, true, true)}</div><div class="bench">${bench(me, true)}</div></div>
       <div class="hr">${deckP(me)}${trashP(me, 0)}</div>
       </div>
+      </div>
       <div class="tray">
-      <div class="bar"><span class="plate"><span class="me">あ</span><span class="who">あなた</span></span><span class="sp"></span><span>手札<b>${me.hand.length}</b></span></div>
+      <div class="bar"><span class="plate"><span class="me">あ</span><span class="who">あなた</span></span><span class="sp"></span>${this.rival.pvp ? '<button class="stbtn" id="bStamp" aria-label="スタンプ">😊</button>' : ""}<span>手札<b>${me.hand.length}</b></span></div>
       <div class="hand">${me.hand.map(c => `<button data-h="${c.uid}" class="${myTurn && can(c) ? "can" : ""}">${pic(c)}</button>`).join("")}</div>
       <div class="ctl"><button id="bLog">ログ</button><button id="bMenu">メニュー</button><button class="${myTurn ? "go" : ""}" id="bEnd" ${myTurn ? "" : "disabled"}>${this.pend ? "やめる" : myTurn ? "番を 終える" : "相手の 番…"}</button></div>
       </div>`;
+    bb.querySelector("#bStamp") && (bb.querySelector("#bStamp").onclick = () => this.stampMenu());
     bb.querySelectorAll("[data-h]").forEach(b => { b.onclick = () => { if (this.dragged) { this.dragged = false; return; } this.tapHand(Number(b.dataset.h)); }; this.dragSetup(b); });
     bb.querySelectorAll("[data-u]").forEach(b => b.onclick = () => this.tapSlot(Number(b.dataset.u)));
     bb.querySelector("[data-st]") && (bb.querySelector("[data-st]").onclick = () => this.tapStadium());
