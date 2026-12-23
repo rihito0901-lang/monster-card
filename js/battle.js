@@ -1,11 +1,11 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797994228";
-import { CpuAgent } from "./engine/ai.js?v=1797994228";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994228";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994228";
-import { play } from "./sfx.js?v=1797994228";
-import { S, save } from "./store.js?v=1797994228";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994228";
+import { Game, REG } from "./engine/game.js?v=1797994318";
+import { CpuAgent } from "./engine/ai.js?v=1797994318";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994318";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994318";
+import { play } from "./sfx.js?v=1797994318";
+import { S, save } from "./store.js?v=1797994318";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994318";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));

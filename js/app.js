@@ -1,11 +1,11 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797994228";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797994228";
-import { checkDeck } from "./engine/deck.js?v=1797994228";
-import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797994228";
-import { startBattle } from "./battle.js?v=1797994228";
-import { play, soundOn, setSound } from "./sfx.js?v=1797994228";
-import { playFriend } from "./pvp.js?v=1797994228";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797994318";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797994318";
+import { checkDeck } from "./engine/deck.js?v=1797994318";
+import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797994318";
+import { startBattle } from "./battle.js?v=1797994318";
+import { play, soundOn, setSound } from "./sfx.js?v=1797994318";
+import { playFriend } from "./pvp.js?v=1797994318";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -244,10 +244,10 @@ function album() {
   const inSet = CARDS.filter(c => c.set === albSet && c.kind !== "E");
   const have = inSet.filter(c => ownedN(c.id)).length;
   view.innerHTML = `<h2 class="sec">アルバム</h2>
-  <div class="row" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px">${SETS.map(k => `<button class="chip" data-s="${k}" aria-pressed="${k === albSet}">${E(SET_NAME[k] ?? k)}</button>`).join("")}</div>
+  <div class="row" id="albSets" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px;scrollbar-width:none">${SETS.map(k => `<button class="chip" data-s="${k}" aria-pressed="${k === albSet}">${E(SET_NAME[k] ?? k)}</button>`).join("")}</div>
   <p class="note">${have} / ${inSet.length}種類 持っている</p>
   <div class="grid">${inSet.map(c => { const n = ownedN(c.id); return `<button class="cd ${n ? "" : "no"}" style="padding:0" data-id="${E(c.id)}">${pic(c)}${n ? `<span class="n">×${n}</span>` : ""}</button>`; }).join("")}</div>`;
-  view.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { albSet = b.dataset.s; album(); });
+  view.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const x = $("#albSets").scrollLeft; albSet = b.dataset.s; album(); $("#albSets").scrollLeft = x; });
   view.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const c = BY_ID.get(b.dataset.id); showCard(c, `<p class="note">持っている: ${ownedN(c.id)}枚</p>`); });
 }
 
