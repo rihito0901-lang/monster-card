@@ -1,10 +1,10 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js";
-import { CpuAgent } from "./engine/ai.js";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js";
-import { S, save } from "./store.js";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js";
+import { Game, REG } from "./engine/game.js?v=1797993810";
+import { CpuAgent } from "./engine/ai.js?v=1797993810";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993810";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797993810";
+import { S, save } from "./store.js?v=1797993810";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797993810";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
@@ -199,7 +199,7 @@ export class BattleUI {
   sheet(html, mount) {
     let m = root().querySelector(".sh");
     if (!m) { m = document.createElement("div"); m.className = "sh"; root().append(m); }
-    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#1683c9;border-radius:18px 18px 0 0;width:100%;max-height:80vh;max-height:80dvh;overflow:auto;overscroll-behavior:contain;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
+    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#1683c9;border-radius:18px 18px 0 0;width:100%;max-height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
     m.onclick = e => { if (e.target === m) this.closeSheet(); };
     m.querySelectorAll("[data-x]").forEach(x => x.onclick = () => this.closeSheet());
     mount?.(m);

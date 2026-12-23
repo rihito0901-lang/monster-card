@@ -51,7 +51,7 @@ img{display:block}
 .panel{background:rgba(255,255,255,.08);border-radius:18px;padding:14px}
 #modal{position:fixed;inset:0;z-index:20;background:rgba(4,40,70,.66);display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
-#modal .box{background:#1683c9;border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:85vh;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#modal .box{background:#1683c9;border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:calc(100% - 56px);overflow:auto;overscroll-behavior:contain;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #modal h2{font-size:19px;margin-bottom:10px}
 .ctext h3{font-size:18px;margin:8px 0}
 .ctext h3 small{font-size:13px;color:var(--soft);font-weight:500}
@@ -68,6 +68,6 @@ img{display:block}
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div id="toast" role="status"></div>
 <div id="battle" hidden></div>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=1797993810"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // カードの 一覧・パックの 中身・対戦相手(マイクラ版と 同じ データ)
-import { CARDS, DECKS, PACKS, RECIPES } from "./data/cards.js";
-import { setCatalog } from "./engine/game.js";
-import { fillEnergy, buildDeck } from "./engine/deck.js";
-import { TYPES, TYPE_JP, KIND_JP } from "./engine/util.js";
+import { CARDS, DECKS, PACKS, RECIPES } from "./data/cards.js?v=1797993810";
+import { setCatalog } from "./engine/game.js?v=1797993810";
+import { fillEnergy, buildDeck } from "./engine/deck.js?v=1797993810";
+import { TYPES, TYPE_JP, KIND_JP } from "./engine/util.js?v=1797993810";
 export { CARDS, DECKS, PACKS, RECIPES, TYPES, TYPE_JP, KIND_JP };
 
 setCatalog(CARDS);
