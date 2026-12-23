@@ -53,10 +53,9 @@ const CSS = `<style>
 @keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #battle .opp .slot{transform:none}
 #battle .who{font-weight:800}
-#battle .ohand{display:flex;flex:none;justify-content:center;height:30px;padding-top:2px;overflow:hidden;margin:-2px 0 2px;pointer-events:none}
-#battle .ohand i{flex:none;width:30px;height:42px;margin-left:-17px;border-radius:3px;background:url(img/back.webp) center/cover;box-shadow:0 2px 4px #0008;transform-origin:50% 0;transition:transform .25s}
-#battle .ohand i:first-child{margin-left:0}
-#battle .ohand .n{flex:none;align-self:flex-start;margin-left:6px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+#battle .ohand{position:relative;flex:none;height:30px;overflow:hidden;margin:-2px 0 2px;pointer-events:none}
+#battle .ohand i{position:absolute;left:50%;bottom:0;width:30px;height:42px;margin-left:-15px;border-radius:3px;background:url(img/back.webp) center/cover;box-shadow:0 2px 4px #0008;transform-origin:50% -140px}
+#battle .ohand .n{position:absolute;left:calc(50% + var(--ow,40px));top:2px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
 #battle .thinking{opacity:.75}
 </style>`;
 
@@ -126,7 +125,7 @@ export class BattleUI {
       ${s.tool ? `<img class="tl" src="img/t10.png" alt="どうぐ">` : ""}<div class="hp ${hp * 4 <= mx ? "lo" : ""}">${hp}/${mx}</div></button>`;
   }
   render() {
-    const ohand = n => { const k = Math.min(n, 12); return Array.from({ length: k }, (_, i) => { const t = k > 1 ? i / (k - 1) - .5 : 0; return `<i style="transform:translateY(${-8 + Math.abs(t) * 10}px) rotate(${t * -24}deg)"></i>`; }).join("") + `<span class="n">${n}</span>`; };
+    const ohand = n => { const k = Math.min(n, 12), step = Math.min(7, 40 / Math.max(1, k - 1)); return Array.from({ length: k }, (_, i) => `<i style="transform:rotate(${(-(i - (k - 1) / 2) * step).toFixed(1)}deg)"></i>`).join("") + `<span class="n" style="--ow:${Math.round(Math.sin((k - 1) / 2 * step * Math.PI / 180) * 170) + 22}px">${n}</span>`; };
     const g = this.g; if (!g) return;
     const bb = root().querySelector("#bb"); if (!bb) return;
     const me = this.my, op = this.op, R = g.R;
