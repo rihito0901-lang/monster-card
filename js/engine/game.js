@@ -1,8 +1,8 @@
 // 対戦エンジン本体(本家ルール準拠)… マイクラに 依存しない ので Node でも 動く
 //   agent: { action(game, me, list) → 行動, choose(game, me, req) → 選んだ 番号の 配列 }
 //   view : { ev(game, e) → (演出を 待つ Promise でも よい) }
-import { makeRng, isMon, isBasicMon, isEvo, isEnergy, isBasicEnergy, isRule, baseName, prizeValue, TYPE_JP, STATUS_JP } from "./util.js?v=1798008993";
-import { runFx, chooseCards, chooseSlots } from "./fx.js?v=1798008993";
+import { makeRng, isMon, isBasicMon, isEvo, isEnergy, isBasicEnergy, isRule, baseName, prizeValue, TYPE_JP, STATUS_JP } from "./util.js?v=1798009394";
+import { runFx, chooseCards, chooseSlots } from "./fx.js?v=1798009394";
 
 export const REG = {
   standard: { name: "大会レギュレーション", deck: 60, copies: 4, hand: 7, prizes: 6, bench: 5, energyZone: false, points: 0, firstSupporter: false },

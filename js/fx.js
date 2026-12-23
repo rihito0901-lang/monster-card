@@ -1,6 +1,6 @@
 // 対戦の 演出(カードが 飛ぶ・ワザ・きぜつ・コイン・スタンプ)
-import { play } from "./sfx.js?v=1798008993";
-import { pic, E } from "./cat.js?v=1798008993";
+import { play } from "./sfx.js?v=1798009394";
+import { pic, E } from "./cat.js?v=1798009394";
 
 export const TYPE_COL = { fire: "#ff6a2b", water: "#2fa8ff", grass: "#43c45a", thunder: "#ffd21f", fight: "#e0863a", mind: "#d65bd6", dark: "#6b4fa8", steel: "#9fb3c2", dragon: "#c9a227", none: "#e8e8e8" };
 const sleep = ms => new Promise(r => setTimeout(r, ms * (window.__mcardSpeed ?? 1)));

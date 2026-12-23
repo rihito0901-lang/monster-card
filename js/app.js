@@ -1,11 +1,13 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1798008993";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1798008993";
-import { checkDeck } from "./engine/deck.js?v=1798008993";
-import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1798008993";
-import { startBattle } from "./battle.js?v=1798008993";
-import { play, soundOn, setSound, bgm, bgmOn, setBgm } from "./sfx.js?v=1798008993";
-import { playFriend } from "./pvp.js?v=1798008993";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1798009394";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1798009394";
+import { checkDeck } from "./engine/deck.js?v=1798009394";
+import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1798009394";
+import { startBattle } from "./battle.js?v=1798009394";
+import { play, soundOn, setSound, bgm, bgmOn, setBgm } from "./sfx.js?v=1798009394";
+import { holo, askTilt, HOLO_CSS } from "./holo.js?v=1798009394";
+import { mission, MISSIONS, DAILY, LOGIN, TITLES, mState, dState, claimable, claim, dailyLogin, myTitles, profile, TOTAL_KINDS } from "./mission.js?v=1798009394";
+import { playFriend } from "./pvp.js?v=1798009394";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -20,9 +22,10 @@ export function modal(html, mount) {
 }
 export const closeModal = () => $("#modal").classList.remove("on");
 export function showCard(c, extra = "") {
+  askTilt();
   modal(`<div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:12px"><div class="cd" style="width:52%;flex:none;background:none">${pic(c)}</div>
     <div class="ctext sm" style="flex:1">${cardHTML(c)}<p class="sub">${E(SET_NAME[c.set] ?? c.set)} ${E(c.no)} ${c.r ? E(RNAME[c.r] ?? c.r) : ""}</p></div></div>${extra}
-    <div class="btns"><button data-close>とじる</button></div>`);
+    <div class="btns"><button data-close>とじる</button></div>`, b => { const t = tier(c); if (t >= 1) holo(b.querySelector(".cd"), t); });
 }
 
 // ── 下の メニュー ──
@@ -56,6 +59,14 @@ function home() {
   const R = 26, L = 2 * Math.PI * R;
   view.innerHTML = `
   <style>
+  .hm-prof{display:flex;gap:8px;align-items:center;margin:-4px 0 10px;position:relative;z-index:2}
+  .hm-prof .pf{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.14);border-radius:99px;padding:4px 14px 4px 4px;min-height:52px}
+  .hm-prof .pf span{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+  .hm-prof .pf b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hm-prof .pf small{font-size:11.5px;color:#fff3b0}
+  .hm-prof .ms{position:relative;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:800;background:linear-gradient(135deg,#ffb238,#ff6b2c);border-radius:16px;min-height:52px;padding:4px 10px}
+  .hm-prof .ms i{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:99px;background:#ff3b5c;font-style:normal;font-size:12px;display:grid;place-items:center;box-shadow:0 0 0 2px #fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{transform:scale(1.15)}}
   .hm-hero{position:relative;margin:-14px -14px 0;padding:18px 14px 26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#9be2ff 0%,#2fa6e6 55%,transparent 80%)}
   .hm-hero::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 40s linear infinite;pointer-events:none}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -100,6 +111,8 @@ function home() {
   .hm-bd .face.off{filter:grayscale(1) brightness(.45);box-shadow:0 0 0 2px rgba(255,255,255,.25)}
   .hm-bd .face.on{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(255,210,63,.7)}
   </style>
+  <div class="hm-prof"><button id="toProf" class="pf">${profIcon(42)}<span><b>${E(profile().name)}</b><small>${E(TITLES[profile().title])}</small></span></button>
+    <button id="toMis" class="ms"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12v4a6 6 0 01-12 0zM4 4h2v3H4zM18 4h2v3h-2zM10 13h4v4h3v3H7v-3h3z" fill="currentColor"/></svg>ミッション${claimable() ? `<i>${claimable()}</i>` : ""}</button></div>
   <section class="hm-hero">
     <div class="hm-logo"><small>モンスター使いの冒険</small><b>モンスター<span>カード</span></b></div>
     <div class="hm-show">${show.join("")}</div>
@@ -132,6 +145,46 @@ function home() {
   $("#toEx").onclick = exchange;
   $("#toPack").onclick = () => go("pack"); $("#toBattle").onclick = () => go("battle"); $("#toDeck").onclick = () => go("deck");
   $("#toFriend").onclick = () => friendMenu();
+  $("#toProf").onclick = profileEdit; $("#toMis").onclick = missions;
+}
+// ── プロフィール ──
+function profIcon(sz = 42) { const c = profile().icon ? BY_ID.get(profile().icon) : null; return c ? face(c).replace('class="face ', `style="width:${sz}px;height:${sz}px" class="face `) : `<span class="face" style="width:${sz}px;height:${sz}px;display:inline-grid;place-items:center;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#1b1b1b;font-weight:800;font-size:${sz * 0.45}px">${E(profile().name.slice(0, 1))}</span>`; }
+function profileEdit() {
+  const mons = [...new Set(Object.keys(S.owned).map(id => BY_ID.get(id)).filter(c => c && c.kind === "M").map(c => c.id))].slice(0, 400);
+  const st = S.stat ?? {};
+  modal(`<h2>プロフィール</h2>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">${profIcon(64)}<div><b style="font-size:18px">${E(profile().name)}</b><br><small style="color:#fff3b0">${E(TITLES[profile().title])}</small></div></div>
+    <p class="note">パック ${st.open ?? 0} ・ 対戦 ${(st.battle ?? 0) + (st.pvp ?? 0)} ・ CPUに 勝った ${st.win ?? 0} ・ カード ${Object.keys(S.owned).length}/${TOTAL_KINDS}種類</p>
+    <label class="note" for="pn">名前</label><input id="pn" maxlength="12" value="${E(S.nick ?? "")}" placeholder="トレーナー" style="width:100%;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:0;margin:4px 0 10px">
+    <p class="note">称号</p><div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${myTitles().map(t => `<button class="chip" data-t="${t}" aria-pressed="${profile().title === t}">${E(TITLES[t])}</button>`).join("")}</div>
+    <p class="note">アイコン(持っている モンスターから)</p><div id="icons" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:220px;overflow:auto">${mons.length ? mons.map(id => `<button data-i="${E(id)}" style="padding:2px;min-height:0;border-radius:50%;background:${S.icon === id ? "var(--acc)" : "transparent"}">${face(BY_ID.get(id))}</button>`).join("") : '<p class="note">パックを 開けると 選べるように なります</p>'}</div>
+    <div class="btns"><button class="go" id="ps">保存</button><button data-close>とじる</button></div>`, b => {
+    let title = profile().title, icon = S.icon ?? null;
+    b.querySelectorAll("[data-t]").forEach(x => x.onclick = () => { title = x.dataset.t; b.querySelectorAll("[data-t]").forEach(y => y.setAttribute("aria-pressed", y === x)); });
+    b.querySelectorAll("[data-i]").forEach(x => x.onclick = () => { icon = x.dataset.i; b.querySelectorAll("[data-i]").forEach(y => y.style.background = y === x ? "var(--acc)" : "transparent"); });
+    b.querySelector("#ps").onclick = () => { S.nick = b.querySelector("#pn").value.trim().slice(0, 12); S.title = title; S.icon = icon; save(); closeModal(); toast("保存しました"); go(tab); };
+  });
+}
+// ── ミッション ──
+let misTab = "daily";
+function missions() {
+  const row = (m, s) => `<div class="mi ${s.claimed ? "got" : ""}"><div style="flex:1;min-width:0"><b>${E(m.name)}</b>${m.title ? `<small>称号「${E(TITLES[m.title])}」</small>` : ""}<div class="hm-bar" style="height:8px;margin-top:5px"><i style="width:${s.v / m.goal * 100}%"></i></div><small>${s.v} / ${m.goal}</small></div>
+    ${s.claimed ? '<span class="ok">受け取り済み</span>' : `<button class="${s.done ? "go" : ""}" data-c="${m.id}" ${s.done ? "" : "disabled"}>パック +${m.gift}</button>`}</div>`;
+  const list = misTab === "daily" ? DAILY.map(m => row(m, dState(m))) : MISSIONS.map(m => [m, mState(m)]).sort((a, b) => (a[1].claimed - b[1].claimed) || (b[1].done - a[1].done)).map(([m, st]) => row(m, st));
+  modal(`<style>.mi{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.1);margin-bottom:8px}.mi b{display:block;font-size:14px}.mi small{font-size:11.5px;color:var(--soft)}.mi.got{opacity:.55}.mi button{flex:none;min-height:40px;font-size:13px;padding:0 10px}.mi .ok{font-size:12px;flex:none}.hm-bar{border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}.hm-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9f1c)}</style>
+    <h2>ミッション</h2><div class="row" style="gap:6px;margin-bottom:10px"><button class="chip" data-m="daily" aria-pressed="${misTab === "daily"}">デイリー</button><button class="chip" data-m="all" aria-pressed="${misTab === "all"}">ミッション</button></div>
+    ${misTab === "daily" ? `<p class="note">毎日 0時に リセット ・ ログイン ${S.daily?.streak ?? 0}日目</p>` : ""}${list.join("")}
+    <div class="btns"><button data-close>とじる</button></div>`, b => {
+    b.querySelectorAll("[data-m]").forEach(x => x.onclick = () => { misTab = x.dataset.m; missions(); });
+    b.querySelectorAll("[data-c]").forEach(x => x.onclick = () => { const n = claim(x.dataset.c); if (n) { play("coins"); toast(`パック +${n}!`); tk(); missions(); } });
+  });
+}
+function loginBonus(r) {
+  modal(`<style>.lb{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}.lb div{border-radius:10px;background:rgba(255,255,255,.12);padding:6px 0;text-align:center;font-size:11px}.lb div b{display:block;font-size:16px}.lb .on{background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#1b1b1b;text-shadow:none;animation:pulse 1s 2}.lb .past{opacity:.5}</style>
+    <h2>ログインボーナス</h2><p>${r.day}日目! パック <b style="color:var(--acc);font-size:22px">+${r.n}</b></p>
+    <div class="lb">${LOGIN.map((n, i) => `<div class="${i + 1 === r.day ? "on" : i + 1 < r.day ? "past" : ""}">${i + 1}日<b>${n}</b></div>`).join("")}</div>
+    <p class="note">毎日 来ると 7日目に パック 10!</p><div class="btns"><button class="go" data-close>やったね</button></div>`);
+  play("coins");
 }
 
 // ── デッキを もらう(スターターの プレゼント・メダル交換)──
@@ -160,11 +213,45 @@ function exchange() {
 }
 
 // ── パック ──
+let packIdx = 0;
 function packs() {
-  view.innerHTML = `<style>.pk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pk button{padding:0;background:none;display:grid;gap:6px;text-align:center}.pk img{width:100%;border-radius:10px;box-shadow:0 8px 20px #0008}</style>
+  view.innerHTML = `<style>
+  .pc-wrap{margin:0 -14px;perspective:900px}
+  .pc{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - 75px) 30px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .pc::-webkit-scrollbar{display:none}
+  .pc button{flex:none;width:150px;padding:0;background:none;scroll-snap-align:center;transform-style:preserve-3d;transition:transform .15s,filter .15s;min-height:0}
+  .pc img{width:100%;border-radius:10px;box-shadow:0 14px 26px #0007;display:block}
+  .pc button.cur img{animation:sway 4s ease-in-out infinite;box-shadow:0 18px 36px #0009,0 0 30px rgba(255,255,255,.35)}
+  @keyframes sway{0%,100%{transform:rotateY(-14deg) translateY(0)}50%{transform:rotateY(14deg) translateY(-8px)}}
+  .pc-name{text-align:center;font-weight:800;font-size:20px;min-height:30px}
+  .pc-dots{display:flex;justify-content:center;gap:5px;margin:6px 0 12px}
+  .pc-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}
+  .pc-dots i.on{background:#fff;width:18px;border-radius:99px}
+  </style>
   <h2 class="sec">パックを 選ぶ <small class="note">(のこり ${S.tickets}パック)</small></h2>
-  <div class="pk">${PACK_CODES.map(k => `<button data-k="${k}"><img src="img/p/${k}.webp" alt="" loading="lazy"><span>${E(PACK_NAME[k])}</span></button>`).join("")}</div>`;
-  view.querySelectorAll("[data-k]").forEach(b => b.onclick = () => packMenu(b.dataset.k));
+  <div class="pc-wrap"><div class="pc">${PACK_CODES.map((k, i) => `<button data-k="${k}" data-i="${i}" aria-label="${E(PACK_NAME[k])}"><img src="img/p/${k}.webp" alt="" draggable="false"></button>`).join("")}</div></div>
+  <div class="pc-name"></div><div class="pc-dots">${PACK_CODES.map(() => "<i></i>").join("")}</div>
+  <button class="go" id="pcGo" style="width:100%;font-size:18px;min-height:54px">このパックを 開ける</button>
+  <p class="note" style="text-align:center">左右に スワイプして パックを 選んでね</p>`;
+  const pc = view.querySelector(".pc"), bs = [...pc.children], dots = [...view.querySelectorAll(".pc-dots i")];
+  const upd = () => {
+    const mid = pc.scrollLeft + pc.clientWidth / 2; let best = 0, bd = 1e9;
+    bs.forEach((b, i) => {
+      const c = b.offsetLeft + b.offsetWidth / 2, d = (c - mid) / b.offsetWidth;
+      if (Math.abs(d) < bd) { bd = Math.abs(d); best = i; }
+      const k = Math.max(-1.6, Math.min(1.6, d));
+      b.style.transform = `translateZ(${-Math.abs(k) * 120}px) rotateY(${-k * 32}deg) scale(${1 - Math.min(1, Math.abs(k)) * 0.12})`;
+      b.style.filter = `brightness(${1 - Math.min(1, Math.abs(k)) * 0.35})`;
+    });
+    if (best !== packIdx || !view.querySelector(".pc .cur")) { bs.forEach((b, i) => b.classList.toggle("cur", i === best)); packIdx = best; }
+    dots.forEach((d, i) => d.classList.toggle("on", i === best));
+    view.querySelector(".pc-name").textContent = PACK_NAME[PACK_CODES[best]];
+  };
+  let lastI = -1;
+  pc.addEventListener("scroll", () => { requestAnimationFrame(upd); if (packIdx !== lastI) { lastI = packIdx; play("tap"); } }, { passive: true });
+  requestAnimationFrame(() => { pc.scrollLeft = bs[packIdx].offsetLeft + bs[packIdx].offsetWidth / 2 - pc.clientWidth / 2; upd(); });
+  bs.forEach(b => b.onclick = () => { const i = Number(b.dataset.i); if (i !== packIdx) { pc.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - pc.clientWidth / 2, behavior: "smooth" }); return; } packMenu(b.dataset.k); });
+  view.querySelector("#pcGo").onclick = () => packMenu(PACK_CODES[packIdx]);
 }
 function packMenu(k) {
   if (S.tickets < 1) { const f = freeState(); modal(`<h2>パックが ありません</h2><p>${f.ready ? "無料パックを 受け取れます!" : `つぎの ${FREE_N}パックまで ${fmt(f.wait)}`}</p><div class="btns">${f.ready ? `<button class="go" id="cl">${FREE_N}パック 受け取る</button>` : ""}<button data-close>とじる</button></div>`, b => { b.querySelector("#cl") && (b.querySelector("#cl").onclick = () => { claimFree(); tk(); closeModal(); packMenu(k); }); }); return; }
@@ -174,57 +261,108 @@ function packMenu(k) {
     b => b.querySelectorAll("[data-n]").forEach(x => x.onclick = () => { closeModal(); openPacks(k, Number(x.dataset.n)); }));
 }
 
-// 開封の 演出(1枚ずつ めくる。まとめて 開ける ときは スキップで 一覧へ)
-const OPEN_CSS = `<style>
-#open{position:fixed;inset:0;z-index:15;background:radial-gradient(circle at 50% 40%,#2d4fd6,#0a1450 70%);overflow:auto}
+// 開封の 演出: パックの 上を なぞって 切る → カードを スワイプで めくる
+const OPEN_CSS = HOLO_CSS + `<style>
+#open{position:fixed;inset:0;z-index:15;background:radial-gradient(circle at 50% 40%,#5cc8f5,#1580c8 55%,#0b4f86);overflow:auto;touch-action:none}
 #open .oc{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
-#open .pack{width:min(52vw,250px);border-radius:12px;box-shadow:0 14px 40px #000a;transition:transform .45s,opacity .45s}
-#open .pack.tear{transform:translateY(-40vh) rotate(-8deg);opacity:0}
-#open .stage{position:relative;width:min(64vw,290px);aspect-ratio:256/358}
-#open .stage .cd{position:absolute;inset:0;transition:transform .4s,opacity .3s;box-shadow:0 10px 30px #000a;overflow:visible;background:none}
-#open .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s}
-#open .flip img,#open .flip .pic{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:8px}
-#open .flip .f{transform:rotateY(180deg)}
-#open .cd.up .flip{transform:rotateY(180deg)}
-#open .cd.out{transform:translateX(-130%) rotate(-12deg);opacity:0}
-#open .t1.up{box-shadow:0 0 0 3px #fff8,0 0 30px #fff8}
-#open .t2.up{box-shadow:0 0 0 3px var(--acc),0 0 44px var(--acc)}
-#open .t3.up{box-shadow:0 0 0 3px #fff,0 0 50px #ff6bd6,0 0 90px #6bdcff;animation:rb 1.4s linear infinite}
-@keyframes rb{to{filter:hue-rotate(360deg)}}
+#open .pk{position:relative;width:min(56vw,250px);aspect-ratio:var(--ar,0.62);user-select:none;-webkit-user-select:none}
+#open .pk .top,#open .pk .body{position:absolute;inset:0;background-size:100% 100%;border-radius:12px;filter:drop-shadow(0 14px 30px #0009)}
+#open .pk .top{clip-path:inset(0 0 82% 0)}
+#open .pk .body{clip-path:inset(18% 0 0 0)}
+#open .pk .cut{position:absolute;left:-4%;right:-4%;top:18%;height:0;border-top:3px dashed rgba(255,255,255,.85);filter:drop-shadow(0 0 4px #fff)}
+#open .pk .cut i{position:absolute;left:0;top:-4px;height:6px;width:0;background:linear-gradient(90deg,#fff,#ffe680);border-radius:3px;box-shadow:0 0 12px #fff,0 0 22px #ffd23f}
+#open .pk .hand{position:absolute;top:calc(18% - 22px);left:-6%;font-size:34px;animation:swipehint 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes swipehint{0%{transform:translateX(0);opacity:0}15%{opacity:1}80%{transform:translateX(min(56vw,250px));opacity:1}100%{opacity:0}}
+#open .stage{position:relative;width:min(66vw,300px);aspect-ratio:256/358}
+#open .sc{position:absolute;inset:0;touch-action:none;will-change:transform}
+#open .sc .in{position:absolute;inset:0;border-radius:4.5%/3.2%;overflow:hidden;box-shadow:0 12px 30px #0009}
+#open .sc .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s}
+#open .sc .flip img,#open .sc .flip .face{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4.5%/3.2%}
+#open .sc .flip .face{transform:rotateY(180deg)}
+#open .sc.down .flip{transform:rotateY(0)}
+#open .sc:not(.down) .flip{transform:rotateY(180deg)}
+#open .sc.t2:not(.down) .in{box-shadow:0 0 0 3px var(--acc),0 0 44px var(--acc)}
+#open .sc.t3:not(.down) .in{box-shadow:0 0 0 3px #fff,0 0 50px #ff6bd6,0 0 90px #6bdcff}
 #open .lab{min-height:28px;font-weight:800;font-size:18px;text-align:center}
+#open .hint{font-size:14px;color:#eaf8ff;min-height:20px}
 #open .sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;max-width:560px}
+#open .sum .cd{overflow:visible}
 #open .row{justify-content:center}
 </style>`;
 async function openPacks(k, n) {
   const all = [];
   for (let i = 0; i < n; i++) { if (S.tickets < 1) break; S.tickets--; const cards = rollPack(k); const news = addCards(cards); S.opened++; all.push({ cards, news }); }
-  save(); tk();
+  save(); tk(); askTilt(); mission("open", all.length);
   const ov = document.createElement("div"); ov.id = "open"; ov.innerHTML = OPEN_CSS + '<div class="oc"></div>'; document.body.append(ov);
   const oc = ov.querySelector(".oc");
-  let skip = false;
+  let skip = false, skipRes = null;
   const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
-  const tap = el => new Promise(r => { if (skip) return r(); const f = () => { el.removeEventListener("click", f); r(); }; el.addEventListener("click", f); ov._skip = () => { el.removeEventListener("click", f); r(); }; });
-  const doSkip = () => { skip = true; ov._skip?.(); };
-  oc.innerHTML = `<div class="lab">${E(PACK_NAME[k])}${all.length > 1 ? ` ×${all.length}` : ""}</div><img class="pack" src="img/p/${k}.webp" alt=""><div class="row"><button class="go" id="ogo">開ける</button><button id="oskip">${all.length > 1 ? "まとめて 見る" : "すぐに 見る"}</button></div>`;
-  oc.querySelector("#oskip").onclick = doSkip;
-  await tap(oc.querySelector("#ogo")); play("open");
-  for (let pi = 0; pi < all.length && !skip; pi++) {
-    const { cards, news } = all[pi];
-    oc.innerHTML = `<div class="lab">${E(PACK_NAME[k])} ${all.length > 1 ? `${pi + 1}/${all.length}` : ""}</div><img class="pack" src="img/p/${k}.webp" alt="">`;
-    await wait(250); if (!skip) play("tear"); oc.querySelector(".pack").classList.add("tear"); await wait(420);
-    oc.innerHTML = `<div class="lab"></div><div class="stage">${cards.map((c, i) => `<div class="cd t${tier(c)}" style="z-index:${10 - i}"><div class="flip"><img src="${BACK}" alt="">${pic(c, "f")}</div></div>`).join("")}</div><p class="note">タップで めくる</p><button id="osk">${all.length > 1 ? "まとめて 見る" : "スキップ"}</button>`;
-    const lab = oc.querySelector(".lab"), st = oc.querySelector(".stage"), els = [...st.children];
-    oc.querySelector("#osk").onclick = doSkip;
-    for (let i = 0; i < els.length && !skip; i++) {
+  const doSkip = () => { skip = true; skipRes?.(); };
+  const skipBtn = () => `<button id="osk" style="min-height:40px">${all.length > 1 ? "まとめて 見る" : "スキップ"}</button>`;
+  // パックを なぞって 切る
+  const cutPack = pi => new Promise(res => {
+    oc.innerHTML = `<div class="lab">${E(PACK_NAME[k])}${all.length > 1 ? ` ${pi + 1}/${all.length}` : ""}</div>
+      <div class="pk"><div class="body" style="background-image:url(img/p/${k}.webp)"></div><div class="top" style="background-image:url(img/p/${k}.webp)"></div><div class="cut"><i></i></div><span class="hand">👆</span></div>
+      <p class="hint">線の 上を 指で なぞって 開けよう</p>${skipBtn()}`;
+    oc.querySelector("#osk").onclick = doSkip; skipRes = res;
+    const pk = oc.querySelector(".pk"), bar = pk.querySelector(".cut i"), top = pk.querySelector(".top"), body = pk.querySelector(".body");
+    const im = new Image(); im.onload = () => pk.style.setProperty("--ar", im.width / im.height); im.src = `img/p/${k}.webp`;
+    pk.animate([{ transform: "translateY(40px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "ease-out" });
+    let st = null, maxP = 0, lastT = 0, done = false;
+    const prog = x => { const r = pk.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)); };
+    const finish = async () => {
+      if (done) return; done = true; skipRes = null; pk.querySelector(".hand")?.remove(); bar.style.width = "100%";
+      play("tear");
+      top.animate([{ transform: "none", opacity: 1 }, { transform: "translate(60%,-120%) rotate(25deg)", opacity: 0 }], { duration: 600, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
+      await wait(250);
+      await body.animate([{ transform: "none" }, { transform: "translateY(110vh)" }], { duration: skip ? 1 : 450, easing: "ease-in", fill: "forwards" }).finished.catch(() => { });
+      res();
+    };
+    pk.addEventListener("pointerdown", e => { st = { x: e.clientX, y: e.clientY }; maxP = prog(e.clientX); try { pk.setPointerCapture(e.pointerId); } catch { } });
+    pk.addEventListener("pointermove", e => {
+      if (!st || done) return;
+      const p = prog(e.clientX); if (p > maxP) { maxP = p; bar.style.width = (maxP * 100) + "%"; const now = performance.now(); if (now - lastT > 60) { lastT = now; play("flip"); } }
+      if (maxP - prog(st.x) > 0.75 || maxP > 0.97 && Math.abs(e.clientX - st.x) > 80) finish();
+    });
+    pk.addEventListener("pointerup", () => { st = null; if (!done && maxP < 0.97) { bar.style.width = "0"; maxP = 0; } });
+    if (skip) finish();
+  });
+  // スワイプで めくる
+  const swipeCards = (cards, news) => new Promise(res => {
+    oc.innerHTML = `<div class="lab"></div><div class="stage">${cards.map((c, i) => `<div class="sc t${tier(c)} ${tier(c) >= 2 ? "down" : ""}" style="z-index:${20 - i}"><div class="in"><div class="flip"><img src="${BACK}" alt="">${pic(c, "face")}</div></div></div>`).join("")}</div><p class="hint">左右に スワイプで つぎへ</p>${skipBtn()}`;
+    oc.querySelector("#osk").onclick = doSkip; skipRes = res;
+    const els = [...oc.querySelectorAll(".sc")], lab = oc.querySelector(".lab");
+    let i = 0, busy = false;
+    const show = async () => {
       const c = cards[i], el = els[i];
-      await tap(st); if (skip) break;
-      if (tier(c) >= 2) { lab.textContent = "…!?"; play("tension"); await wait(550); }
-      play("flip"); el.classList.add("up"); setTimeout(() => play("r" + tier(c)), 220);
-      lab.innerHTML = `${E(c.name)} ${c.r ? `<span style="color:var(--acc)">${E(c.r)}</span>` : ""}${news.includes(c.id) ? ' <span style="background:var(--hot);border-radius:6px;padding:0 6px;font-size:13px">NEW</span>' : ""}`;
-      await wait(tier(c) >= 2 ? 800 : 300);
-      if (i < els.length - 1) { await tap(st); if (skip) break; play("slide"); el.classList.add("out"); lab.textContent = ""; await wait(180); }
-    }
-    if (!skip && pi < all.length - 1) await tap(st);
+      if (el.classList.contains("down")) { busy = true; lab.textContent = "…!?"; play("tension"); el.animate([{ transform: "translate(-4px,0)" }, { transform: "translate(4px,0)" }, { transform: "translate(-3px,0)" }, { transform: "none" }], { duration: 400, iterations: 2 }); await wait(800); el.classList.remove("down"); play("flip"); await wait(300); busy = false; }
+      play("r" + tier(c));
+      if (tier(c) >= 1) holo(el.querySelector(".in"), tier(c));
+      lab.innerHTML = `${E(c.name)} ${c.r ? `<span style="color:var(--acc)">${E(c.r)}</span>` : ""}${news.includes(c.id) ? ' <span style="background:var(--hot);border-radius:6px;padding:0 6px;font-size:13px;text-shadow:none">NEW</span>' : ""}`;
+    };
+    const throwOut = async dir => {
+      if (busy) return; busy = true;
+      const el = els[i]; play("slide");
+      el.animate([{ transform: el.style.transform || "none" }, { transform: `translate(${dir * 130}vw,-10vh) rotate(${dir * 30}deg)` }], { duration: 320, easing: "ease-in", fill: "forwards" });
+      i++; if (i >= els.length) { await wait(250); skipRes = null; res(); return; }
+      await wait(120); busy = false; show();
+    };
+    els.forEach((el, idx) => {
+      let st = null;
+      el.addEventListener("pointerdown", e => { if (idx !== i || busy) return; st = { x: e.clientX, y: e.clientY, t: performance.now() }; try { el.setPointerCapture(e.pointerId); } catch { } });
+      el.addEventListener("pointermove", e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; el.style.transform = `translate(${dx}px,${dy * 0.3}px) rotate(${dx / 14}deg)`; });
+      el.addEventListener("pointerup", e => {
+        if (!st) return; const dx = e.clientX - st.x, quick = performance.now() - st.t < 250; st = null;
+        if (Math.abs(dx) > 70 || quick && Math.abs(dx) < 8) throwOut(dx < 0 ? -1 : 1);
+        else { el.animate([{ transform: el.style.transform }, { transform: "none" }], { duration: 200, easing: "ease-out" }); el.style.transform = ""; }
+      });
+    });
+    show();
+    if (skip) res();
+  });
+  for (let pi = 0; pi < all.length && !skip; pi++) {
+    await cutPack(pi); if (skip) break;
+    await swipeCards(all[pi].cards, all[pi].news);
   }
   const allNew = new Set(all.flatMap(x => x.news));
   { const top = Math.max(0, ...all.flatMap(x => x.cards).map(tier)); play(skip && top >= 2 ? "r" + top : "done"); }
@@ -232,7 +370,7 @@ async function openPacks(k, n) {
   oc.innerHTML = `<div class="lab">${all.length}パック 開けた!${allNew.size ? ` NEW ${allNew.size}種類` : ""}</div>
     <div class="sum">${sorted.map(c => `<button class="cd" style="padding:0" data-id="${E(c.id)}">${pic(c)}${allNew.has(c.id) ? '<span class="new">NEW</span>' : ""}${c.r && !["C", "U", "R"].includes(c.r) ? `<span class="n">${E(c.r)}</span>` : ""}</button>`).join("")}</div>
     <div class="row">${S.tickets ? `<button class="go" id="oag">もう1パック</button>` : ""}<button id="ocl">とじる</button></div>`;
-  oc.querySelectorAll("[data-id]").forEach(x => x.onclick = () => showCard(BY_ID.get(x.dataset.id)));
+  oc.querySelectorAll("[data-id]").forEach(x => { const c = BY_ID.get(x.dataset.id); if (tier(c) >= 1) holo(x, tier(c)); x.onclick = () => showCard(c); });
   oc.querySelector("#ocl").onclick = () => { ov.remove(); go(tab); };
   oc.querySelector("#oag") && (oc.querySelector("#oag").onclick = () => { ov.remove(); openPacks(k, 1); });
 }
@@ -404,6 +542,7 @@ async function friendBegin(code, nick, cards, reg) {
     const w = await playFriend({ code, nick, cards, reg, onStatus: t => { st(t); if (/準備中/.test(t)) setTimeout(closeModal, 600); }, aborted: () => ab });
     closeModal();
     if (w === -2 && !ab) toast("対戦が 始まりませんでした");
+    if (w === 0 || w === 1 || w === -1) mission("pvp"); if (w === 0) mission("pvpwin");
     if (w === 0) { S.pvpWins = (S.pvpWins ?? 0) + 1; save(); }
     tk();
   } catch (e) { console.warn(e); modal(`<h2>つながりませんでした</h2><p>${E(e?.message ?? String(e))}</p><p class="note">もう一度 ためすか、別の 合言葉に してね。</p><div class="btns"><button data-close>とじる</button></div>`); }
@@ -411,6 +550,7 @@ async function friendBegin(code, nick, cards, reg) {
 }
 async function begin(rival, cards, reg) {
   const res = await startBattle({ rival, myCards: cards, reg });
+  if (res === 0 || res === 1 || res === -1) mission("battle"); if (res === 0) mission("win");
   if (res === 0) { S.wins[rival.name] = (S.wins[rival.name] ?? 0) + 1; S.medals = (S.medals ?? 0) + 1; save(); toast("勝った! メダル +1"); }
   tk();
   go("battle");
@@ -426,7 +566,10 @@ nav(); tk();
 bgm("menu");
 document.addEventListener("click", e => { if (e.target.closest("button") && !e.target.closest("#snd") && !e.target.closest("#mus")) play("tap"); }, true);
 const welcome = () => modal(`<h2>ようこそ!</h2><p>はじめての プレゼントで <b style="color:var(--acc)">好きな パックを 50パック</b> 引けます。<br>そのあとは 2時間ごとに 5パック 引けます。対戦すると パック +2(勝てば +4)。CPUに 勝つと メダルも もらえて、デッキと 交換できます。</p><div class="btns"><button class="go" id="w">パックを 開ける</button></div>`, b => b.querySelector("#w").onclick = () => { closeModal(); go("pack"); });
-if (S.first) { save(); setTimeout(() => starterGift(welcome), 300); }
+document.head.insertAdjacentHTML("beforeend", HOLO_CSS);
+const isFirst = S.first, lb = dailyLogin(); tk();
+if (isFirst) { save(); setTimeout(() => starterGift(welcome), 300); }
+else if (lb && S.starter) setTimeout(() => loginBonus(lb), 400);
 else if (!S.starter) setTimeout(() => starterGift(() => go(tab)), 300);
 go("home");
 setInterval(() => { if (tab === "home" && !$("#open") && $("#battle").hidden) home(); }, 60000);

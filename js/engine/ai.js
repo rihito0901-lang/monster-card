@@ -1,5 +1,5 @@
 // CPU の 考え方(本家の 基本的な 回し方を まねる)
-import { isMon, isBasicMon, isEvo, isEnergy, isBasicEnergy, isRule, baseName, prizeValue } from "./util.js?v=1798008993";
+import { isMon, isBasicMon, isEvo, isEnergy, isBasicEnergy, isRule, baseName, prizeValue } from "./util.js?v=1798009394";
 
 export class CpuAgent {
   constructor(level = 1) { this.level = level; }   // 0=やさしい 1=ふつう 2=つよい
