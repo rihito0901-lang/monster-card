@@ -11,7 +11,7 @@
 :root{color-scheme:dark;--bg:#1a35a8;--deep:#0e1f6b;--ink:#fff;--soft:#c9d4ff;--acc:#ffd23f;--hot:#ff5b4f;--card:#fff;--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2443c4,transparent 70%),linear-gradient(#1a35a8,#0f2275) fixed;background-color:#13287f;min-height:100%;color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:14px;padding:8px 16px;background:rgba(255,255,255,.14)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.go{background:var(--acc);color:#1b1b1b;font-weight:800}
@@ -20,21 +20,23 @@ button:disabled{opacity:.4;cursor:default}
 h1,h2,h3{line-height:1.1;margin:0}
 img{display:block}
 .pic{display:block;width:100%;aspect-ratio:256/358;background-size:400% 400%;background-repeat:no-repeat;border-radius:inherit}
+.face{display:inline-block;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;background:#0b1550;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 3px 8px #0006;vertical-align:middle}
+.face .pic{position:absolute;width:210%;left:-55%;top:-42%}
 .ti{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--deep)}
-#top h1{font-size:19px;font-weight:800;flex:1}
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(14,31,107,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.1)}
+#top h1{font-size:19px;font-weight:800;flex:1;letter-spacing:.02em}#top h1 span{color:var(--acc)}
 #top .tk{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:99px;padding:4px 12px;font-weight:800}
 #top .tk b{color:var(--acc)}
 #view{padding:14px 14px 96px;max-width:720px;margin:0 auto}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--deep);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(14,31,107,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.1);border-radius:18px 18px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #nav button{background:none;font-size:13px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--soft)}
 #nav button svg{width:24px;height:24px}
-#nav button[aria-current]{color:var(--acc)}
+#nav button[aria-current]{color:var(--acc)}#nav button[aria-current] svg{filter:drop-shadow(0 0 6px rgba(255,210,63,.7))}
 .sec{margin:18px 0 10px;font-size:20px;font-weight:800}
 .note{color:var(--soft);font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -60,7 +62,7 @@ img{display:block}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:30;background:#000c;padding:8px 16px;border-radius:12px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
 </style>
-<header id="top"><h1>モンスターカード</h1><span class="tk" id="tk">パック <b id="tkn">-</b></span></header>
+<header id="top"><h1>モンスター<span>カード</span></h1><span class="tk" id="tk">パック <b id="tkn">-</b></span></header>
 <main id="view"><p class="note">読み込み中…</p></main>
 <nav id="nav" aria-label="メニュー"></nav>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>

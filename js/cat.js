@@ -72,6 +72,9 @@ export const RIVALS = [
   { name: "ボス ヨイヤミ", recipe: "MS5_手札エネルギー型", level: 2, line: "このデッキに 勝てる者は いない。" },
   { name: "チャンピオン アマネ", recipe: "MS7_ばらまき型", level: 2, champion: true, line: "バッジを 集めた 君の 全力、受け止めて あげる!" },
 ];
+for (const r of RIVALS) r.face = CARDS.find(c => c.name === r.name && c.kind === "T") ?? CARDS.find(c => c.name === r.name);
+// 顔アイコン(カードの 絵の 上の ほうを 丸く 切りぬく)
+export const face = (c, cls = "") => c ? `<span class="face ${cls}">${pic(c)}</span>` : `<span class="face ${cls}"></span>`;
 const POOL = PACK_CODES.flatMap(k => PACKS[k]).map(id => BY_ID.get(id)).filter(c => !["AR", "SR", "SAR", "UR", "MUR"].includes(c.r));
 export function rivalDeck(r) {
   if (r.deck) return DECKS[r.deck].cards;

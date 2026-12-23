@@ -3,21 +3,21 @@ import { Game, REG } from "./engine/game.js";
 import { CpuAgent } from "./engine/ai.js";
 import { expand, fillEnergy, toHalf } from "./engine/deck.js";
 import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js";
-import { BY_ID, img, pic, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
 const fixLog = t => String(t).replace(/ダメカンを\s*(\d+)個/g, (_, n) => `${n * 10}ダメージ`).replace(/ダメカン/g, "ダメージ");
 
 const CSS = `<style>
-#battle{position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse at 50% 50%,#1f8a5c,#0b4a30 75%);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none;overflow:hidden}
+#battle{position:fixed;inset:0;z-index:12;background:repeating-linear-gradient(45deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px),radial-gradient(ellipse 90% 60% at 50% 50%,#23966a,#0f5c3d 60%,#062b1c 100%),#0b4a30;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px 0;user-select:none;-webkit-user-select:none;overflow:hidden}
 #battle .bar{display:flex;align-items:center;gap:8px;font-size:11px;padding:3px 4px;color:#e8fff1;white-space:nowrap}
 #battle .bar .who{overflow:hidden;text-overflow:ellipsis;max-width:40%}
 #battle .bar b{font-size:13px}
 #battle .bar .sp{flex:1}
 #battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
-#battle{--bw:min(calc((100vw - 36px) / 5),7.6vh);--aw:min(25vw,118px,11vh);--hw:min(19vw,92px,9.4vh)}
-@supports(height:1dvh){#battle{--bw:min(calc((100vw - 36px) / 5),7.6dvh);--aw:min(25vw,118px,11dvh);--hw:min(19vw,92px,9.4dvh)}}
+#battle{--pw:min(11vw,46px,5.4vh);--zw:min(5vw,20px,2.6vh);--bw:min(calc((100vw - 36px) / 5),7.2vh);--aw:min(25vw,118px,10.6vh);--hw:min(19vw,92px,9vh)}
+@supports(height:1dvh){#battle{--pw:min(11vw,46px,5.4dvh);--zw:min(5vw,20px,2.6dvh);--bw:min(calc((100vw - 36px) / 5),7.2dvh);--aw:min(25vw,118px,10.6dvh);--hw:min(19vw,92px,9dvh)}}
 #battle .bench{display:grid;grid-template-columns:repeat(5,var(--bw));justify-content:center;gap:4px}
 #battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
 #battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
@@ -53,6 +53,31 @@ const CSS = `<style>
 @keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #battle .opp .slot{transform:none}
 #battle .who{font-weight:800}
+#battle .half{margin:0 2px;padding:1px 0;border-radius:16px;border:1.5px solid rgba(255,255,255,.16);background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.06));box-shadow:inset 0 0 24px rgba(0,0,0,.25)}
+#battle .half.me{background:linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.14))}
+#battle .half.turn{border-color:rgba(255,210,63,.7);box-shadow:inset 0 0 24px rgba(0,0,0,.25),0 0 14px rgba(255,210,63,.35)}
+#battle .slot:not(.has)::after{content:attr(data-l);position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:rgba(255,255,255,.28);font-weight:800;letter-spacing:.05em}
+#battle .act:not(.has){outline:1.5px dashed rgba(255,255,255,.3);background:radial-gradient(circle,rgba(255,255,255,.08),rgba(0,0,0,.15))}
+#battle .side{display:flex;align-items:center;justify-content:center;gap:6px;height:100%}
+#battle .prz{display:grid;grid-template-columns:repeat(2,var(--zw));gap:3px}
+#battle .prz i{width:var(--zw);aspect-ratio:256/358;border-radius:2px;background:url(img/back.webp) center/cover;box-shadow:0 1px 3px #0008}
+#battle .prz i.x{background:none;outline:1px dashed rgba(255,255,255,.22)}
+#battle .pile{position:relative;width:var(--pw);aspect-ratio:256/358;border-radius:4px;padding:0;min-height:0;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.22)}
+#battle .pile.dk{background:url(img/back.webp) center/cover;outline:0;box-shadow:1px 1px 0 #ddd,2px 2px 0 #aaa,3px 3px 0 #888,4px 4px 6px #000a}
+#battle .pile .pic{border-radius:4px;width:100%;height:100%}
+#battle .pile b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#000c;border-radius:99px;font-size:10px;line-height:1.5;padding:0 6px;color:#fff}
+#battle .pile em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:7px;white-space:nowrap;letter-spacing:-.05em;color:rgba(255,255,255,.35);font-weight:800}
+#battle .piles{display:flex;gap:7px;align-items:center}
+#battle .plate{display:flex;align-items:center;gap:6px;min-width:0;flex:1}#battle .plate .who{max-width:none}
+#battle .plate .face{width:24px;height:24px;box-shadow:0 0 0 1.5px #fff}
+#battle .plate .me{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#1b1b1b;font-weight:800;font-size:12px;flex:none}
+#battle .log{position:relative}
+#battle .log::before{content:"";position:absolute;left:4%;right:4%;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+#battle .log>span{position:relative;background:rgba(6,43,28,.75);border-radius:99px;padding:3px 12px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+#battle .log>span:empty{display:none}
+#battle .tray{margin:4px -6px 0;padding:0 6px env(safe-area-inset-bottom);background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.45));border-top:1px solid rgba(255,255,255,.12);border-radius:18px 18px 0 0}
+#battle .ctl button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12)}
+#battle .ctl button.go{background:linear-gradient(#ffe066,#ffc21a);border:0;box-shadow:0 3px 0 #b8860b}
 #battle .ohand{position:relative;flex:none;height:30px;overflow:hidden;margin:-2px 0 2px;pointer-events:none}
 #battle .ohand i{position:absolute;left:50%;bottom:0;width:30px;height:42px;margin-left:-15px;border-radius:3px;background:url(img/back.webp) center/cover;box-shadow:0 2px 4px #0008;transform-origin:50% -140px}
 #battle .ohand .n{position:absolute;left:calc(50% + var(--ow,40px));top:2px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
@@ -115,7 +140,7 @@ export class BattleUI {
 
   // ── 盤面 ──
   slotHTML(s, big, mine) {
-    if (!s) return `<div class="slot ${big ? "act" : ""}"></div>`;
+    if (!s) return `<div class="slot ${big ? "act" : ""}" data-l="${big ? "バトル場" : "ベンチ"}"></div>`;
     const g = this.g, c = g.top(s), mx = g.maxHp(s), hp = Math.max(0, mx - s.dmg);
     const en = g.energyList(s).flatMap(x => x.u.map(u => u === "any" ? "none" : u)).slice(0, 12);
     const st = Object.keys(s.st).filter(k => STATUS_JP[k]).map(k => `<span>${STATUS_JP[k]}</span>`).join("");
@@ -135,21 +160,30 @@ export class BattleUI {
     const idOf = u => me.hand.find(h => h.uid === u)?.id;
     const can = c => acts.some(a => a.uid !== undefined && idOf(a.uid) === c.id);
     const myTurn = !!this.acts;
+    const prz = p => `<div class="prz" aria-label="サイド ${p.prizes.length}枚">${Array.from({ length: R.prizes ?? 6 }, (_, k) => `<i class="${k < p.prizes.length ? "" : "x"}"></i>`).join("")}</div>`;
+    const piles = (p, who) => `<div class="piles"><div class="pile dk" aria-label="山札"><b>${p.deck.length}</b></div><button class="pile" data-tr="${who}" aria-label="トラッシュ">${p.discard.length ? pic(p.discard[p.discard.length - 1]) : "<em>トラッシュ</em>"}<b>${p.discard.length}</b></button></div>`;
+    const curMe = g.cur === 0;
     bb.innerHTML = `
-      <div class="bar"><span class="who">${E(this.rival.name)}</span><span class="sp"></span><span>山札<b>${op.deck.length}</b></span><span>トラッシュ<b>${op.discard.length}</b></span>${pz(op)}</div>
+      <div class="bar"><span class="plate">${face(this.rival.face)}<span class="who">${E(this.rival.name)}</span></span><span class="sp"></span></div>
       <div class="ohand" aria-label="相手の 手札 ${op.hand.length}枚">${ohand(op.hand.length)}</div>
+      <div class="half opp ${curMe ? "" : "turn"}">
       <div class="bench opp">${bench(op, false)}</div>
-      <div class="mid"><span></span>${this.slotHTML(op.active, true, false)}<span></span></div>
+      <div class="mid" style="grid-template-columns:1fr var(--aw) 1fr"><div class="side">${piles(op, 1)}</div>${this.slotHTML(op.active, true, false)}<div class="side">${prz(op)}</div></div>
+      </div>
       <div class="log">${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
-      <div class="mid"><span></span>${this.slotHTML(me.active, true, true)}<span></span></div>
+      <div class="half me ${curMe ? "turn" : ""}">
+      <div class="mid" style="grid-template-columns:1fr var(--aw) 1fr"><div class="side">${prz(me)}</div>${this.slotHTML(me.active, true, true)}<div class="side">${piles(me, 0)}</div></div>
       <div class="bench">${bench(me, true)}</div>
-      <div class="bar"><span class="who">あなた</span><span class="sp"></span><span>山札<b>${me.deck.length}</b></span><button data-tr="0" style="min-height:28px;padding:0 8px;font-size:12px">トラッシュ ${me.discard.length}</button>${pz(me)}</div>
+      </div>
+      <div class="tray">
+      <div class="bar"><span class="plate"><span class="me">あ</span><span class="who">あなた</span></span><span class="sp"></span><span>手札<b>${me.hand.length}</b></span></div>
       <div class="hand">${me.hand.map(c => `<button data-h="${c.uid}" class="${myTurn && can(c) ? "can" : ""}">${pic(c)}</button>`).join("")}</div>
-      <div class="ctl"><button id="bLog">ログ</button><button id="bMenu">メニュー</button><button class="${myTurn ? "go" : ""}" id="bEnd" ${myTurn ? "" : "disabled"}>${this.pend ? "やめる" : myTurn ? "番を 終える" : "相手の 番…"}</button></div>`;
+      <div class="ctl"><button id="bLog">ログ</button><button id="bMenu">メニュー</button><button class="${myTurn ? "go" : ""}" id="bEnd" ${myTurn ? "" : "disabled"}>${this.pend ? "やめる" : myTurn ? "番を 終える" : "相手の 番…"}</button></div>
+      </div>`;
     bb.querySelectorAll("[data-h]").forEach(b => b.onclick = () => this.tapHand(Number(b.dataset.h)));
     bb.querySelectorAll("[data-u]").forEach(b => b.onclick = () => this.tapSlot(Number(b.dataset.u)));
     bb.querySelector("[data-st]") && (bb.querySelector("[data-st]").onclick = () => this.tapStadium());
-    bb.querySelector("[data-tr]").onclick = () => this.showList("あなたの トラッシュ", me.discard);
+    bb.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => b.dataset.tr === "0" ? this.showList("あなたの トラッシュ", me.discard) : this.showList(`${this.rival.name}の トラッシュ`, op.discard));
     bb.querySelector("#bLog").onclick = () => this.sheet(`<h2>ログ</h2><div style="font-size:14px">${g.log.slice(-80).reverse().map(t => `<p style="margin:3px 0">${E(fixLog(t))}</p>`).join("")}</div><div class="btns"><button data-x>とじる</button></div>`);
     bb.querySelector("#bMenu").onclick = () => this.menu();
     bb.querySelector("#bEnd").onclick = () => {

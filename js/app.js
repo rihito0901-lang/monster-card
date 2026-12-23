@@ -1,6 +1,6 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N } from "./store.js";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js";
 import { checkDeck } from "./engine/deck.js";
 import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js";
 import { startBattle } from "./battle.js";
@@ -46,25 +46,91 @@ const fmt = ms => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.fl
 function home() {
   const f = freeState();
   const kinds = Object.keys(S.owned).length, total = Object.values(S.owned).reduce((a, b) => a + b, 0);
+  const all = CARDS.filter(c => c.kind !== "E").length || 1;
   const badges = RIVALS.filter(r => S.wins[r.name]).length;
+  // 自慢の 3枚(持っている 中で レアな もの)。まだ なければ パックの 絵
+  const best = Object.keys(S.owned).map(id => BY_ID.get(id)).filter(Boolean).sort((a, b) => tier(b) - tier(a) || (b.hp ?? 0) - (a.hp ?? 0)).slice(0, 3);
+  const show = best.length >= 3 ? [best[1], best[0], best[2]].map(c => pic(c)) : ["MS1a", "MS7", "MS3"].map(k => `<img src="img/p/${k}.webp" alt="">`);
+  const pct = f.ready ? 100 : Math.max(0, Math.min(100, 100 - f.wait / FREE_EVERY * 100));
+  const R = 26, L = 2 * Math.PI * R;
   view.innerHTML = `
-  <style>.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px}.hero img{width:100%;border-radius:10px;box-shadow:0 6px 18px #0007}.hero img:nth-child(2){transform:translateY(-8px) scale(1.06)}
-  .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.stat b{display:block;font-size:24px;color:var(--acc)}</style>
-  <div class="hero"><img src="img/p/MS1a.webp" alt=""><img src="img/p/MS7.webp" alt=""><img src="img/p/MS3.webp" alt=""></div>
-  <div class="panel">
-    <h2 style="font-size:22px">無料パック</h2>
-    <p class="note">2時間ごとに 好きな パックを ${FREE_N}パック 引けます。</p>
-    <div class="row" style="justify-content:space-between"><span>引ける パック <b style="font-size:26px;color:var(--acc)">${S.tickets}</b></span>
-    ${f.ready ? `<button class="go" id="claim">${FREE_N}パック 受け取る</button>` : `<span class="note">つぎの ${FREE_N}パックまで ${fmt(f.wait)}</span>`}</div>
-    <div class="btns"><button class="go" id="toPack">パックを 開ける</button></div>
+  <style>
+  .hm-hero{position:relative;margin:-14px -14px 0;padding:18px 14px 26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#3f6dff 0%,#1a35a8 55%,transparent 80%)}
+  .hm-hero::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 40s linear infinite;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hm-logo{position:relative;text-align:center}
+  .hm-logo small{display:block;font-size:12px;letter-spacing:.3em;color:var(--soft)}
+  .hm-logo b{display:block;font-size:34px;line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #0e1f6b,0 0 18px rgba(255,210,63,.55);-webkit-text-stroke:1px #0e1f6b}
+  .hm-logo b span{color:var(--acc)}
+  .hm-show{position:relative;display:flex;justify-content:center;height:190px;margin-top:14px}
+  .hm-show>*{position:absolute;top:0;width:118px;border-radius:9px;box-shadow:0 10px 24px #0009;overflow:hidden}
+  .hm-show>*:nth-child(1){transform:translateX(-78px) rotate(-12deg) translateY(16px)}
+  .hm-show>*:nth-child(3){transform:translateX(78px) rotate(12deg) translateY(16px)}
+  .hm-show>*:nth-child(2){z-index:2;width:128px;animation:float 3.2s ease-in-out infinite}
+  .hm-show>*:nth-child(2)::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(160,220,255,.35) 52%,transparent 65%);background-size:250% 100%;animation:sheen 3.5s ease-in-out infinite;mix-blend-mode:screen}
+  @keyframes float{50%{transform:translateY(-6px)}}
+  @keyframes sheen{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+  .hm-show img{width:100%}
+  .hm-free{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#2848d6,#14278f);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px;margin-top:-8px;position:relative;box-shadow:0 8px 24px #0005}
+  .hm-ring{flex:none;position:relative;width:64px;height:64px}
+  .hm-ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+  .hm-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:var(--acc)}
+  .hm-free .t{flex:1}
+  .hm-free h2{font-size:18px}
+  .hm-free p{margin:2px 0 0;font-size:13px;color:var(--soft)}
+  .hm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .hm-tiles button{position:relative;overflow:hidden;min-height:96px;border-radius:18px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;font-weight:800;font-size:17px;box-shadow:0 6px 16px #0005;text-shadow:0 2px 4px #0008}
+  .hm-tiles button small{font-weight:500;font-size:12px;opacity:.9}
+  .hm-tiles button svg{position:absolute;right:-6px;top:-6px;width:70px;height:70px;opacity:.28}
+  .hm-tiles .t1{background:linear-gradient(135deg,#ffb238,#ff6b2c)}
+  .hm-tiles .t2{background:linear-gradient(135deg,#ff5b8a,#c2266b)}
+  .hm-tiles .t3{background:linear-gradient(135deg,#29c9a0,#0e7f74)}
+  .hm-tiles .t4{background:linear-gradient(135deg,#8f6bff,#4a33c9)}
+  .hm-box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;margin-top:12px}
+  .hm-box h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .hm-box h3 span{font-size:13px;color:var(--soft);font-weight:500}
+  .hm-bar{height:10px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}
+  .hm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd23f,#ff9f1c)}
+  .hm-med{display:flex;align-items:center;gap:10px}
+  .hm-med .coin{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd23f 40%,#c98a00);display:grid;place-items:center;color:#7a4b00;font-weight:800;box-shadow:inset 0 -3px 0 #a06c00,0 3px 6px #0006}
+  .hm-med b{font-size:24px;color:var(--acc)}
+  .hm-bd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;justify-items:center}
+  .hm-bd .face{width:38px;height:38px}
+  .hm-bd .face.off{filter:grayscale(1) brightness(.45);box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .hm-bd .face.on{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(255,210,63,.7)}
+  </style>
+  <section class="hm-hero">
+    <div class="hm-logo"><small>モンスター使いの冒険</small><b>モンスター<span>カード</span></b></div>
+    <div class="hm-show">${show.join("")}</div>
+  </section>
+  <div class="hm-free">
+    <div class="hm-ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="7"/><circle cx="32" cy="32" r="${R}" fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/></svg><b>${S.tickets}</b></div>
+    <div class="t"><h2>引ける パック</h2><p>${f.ready ? `無料の ${FREE_N}パックが 届いてるよ!` : `つぎの ${FREE_N}パックまで ${fmt(f.wait)}`}</p></div>
+    ${f.ready ? `<button class="go" id="claim">受け取る</button>` : `<button class="go" id="toPack2">開ける</button>`}
   </div>
-  <div class="panel" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span>メダル <b style="font-size:24px;color:var(--acc)">${S.medals}</b> <span class="note">(CPUに 勝つと 1枚)</span></span><button class="go" id="toEx">デッキと 交換</button></div></div>
-  <div class="panel" style="margin-top:12px"><div class="stat"><div><b>${kinds}</b>種類</div><div><b>${total}</b>枚</div><div><b>${badges}</b>勝った相手</div></div></div>
-  <div class="btns"><button id="toBattle">CPUと 対戦する</button><button id="toDeck">デッキを 作る</button></div>
-  <p class="note" style="margin-top:14px">${saveStatus() === "cloud" ? "持っている カードは アカウントに 保存されます(ほかの 端末でも 同じ)。" : "持っている カードは この ブラウザに 保存されます。"}</p>`;
+  <div class="hm-tiles">
+    <button class="t1" id="toPack"><svg viewBox="0 0 24 24">${ICON.pack}</svg>パックを 開ける<small>のこり ${S.tickets}パック</small></button>
+    <button class="t2" id="toBattle"><svg viewBox="0 0 24 24">${ICON.battle}</svg>CPUと 対戦<small>勝つと メダル +1</small></button>
+    <button class="t3" id="toFriend"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" fill="currentColor"/><circle cx="17" cy="9" r="3" fill="currentColor"/><path d="M1 21c0-4 3-7 7-7s7 3 7 7zM14 21c0-2 0-4-1-5 4-1 9 1 9 5z" fill="currentColor"/></svg>友達と 対戦<small>合言葉で つながる</small></button>
+    <button class="t4" id="toDeck"><svg viewBox="0 0 24 24">${ICON.deck}</svg>デッキを 作る<small>${S.decks.length}個 持っている</small></button>
+  </div>
+  <div class="hm-box">
+    <h3>コレクション <span>${kinds} / ${all}種類 ・ ${total}枚</span></h3>
+    <div class="hm-bar"><i style="width:${Math.min(100, kinds / all * 100).toFixed(1)}%"></i></div>
+  </div>
+  <div class="hm-box hm-med">
+    <span class="coin">M</span><div style="flex:1"><b>${S.medals}</b> <span class="note">メダル(10枚で デッキ 1つ)</span></div><button class="go" id="toEx">交換</button>
+  </div>
+  <div class="hm-box">
+    <h3>勝った 相手 <span>${badges} / ${RIVALS.length}</span></h3>
+    <div class="hm-bd">${RIVALS.map(r => face(r.face, S.wins[r.name] ? "on" : "off")).join("")}</div>
+  </div>
+  <p class="note" style="margin-top:14px;text-align:center">${saveStatus() === "cloud" ? "持っている カードは アカウントに 保存されます。" : "持っている カードは この ブラウザに 保存されます。"}</p>`;
   $("#claim") && ($("#claim").onclick = () => { if (claimFree()) { toast(`${FREE_N}パック もらった!`); tk(); home(); } });
+  $("#toPack2") && ($("#toPack2").onclick = () => go("pack"));
   $("#toEx").onclick = exchange;
   $("#toPack").onclick = () => go("pack"); $("#toBattle").onclick = () => go("battle"); $("#toDeck").onclick = () => go("deck");
+  $("#toFriend").onclick = () => friendMenu();
 }
 
 // ── デッキを もらう(スターターの プレゼント・メダル交換)──
@@ -274,9 +340,23 @@ function editDeck(i) {
 
 // ── 対戦の 準備 ──
 function battleMenu() {
-  view.innerHTML = `<div class="panel"><h2 style="font-size:20px">友達と 対戦(オンライン)</h2><p class="note">2人で 同じ 合言葉を 入れると 対戦が 始まります。</p><div class="btns"><button class="go" id="fr">友達と 対戦する</button></div></div>
+  const lv = ["やさしい", "ふつう", "つよい"];
+  view.innerHTML = `<style>
+  .bm-fr{position:relative;overflow:hidden;border-radius:20px;padding:16px;background:linear-gradient(135deg,#29c9a0,#0e7f74);box-shadow:0 8px 20px #0005}
+  .bm-fr h2{font-size:20px}.bm-fr p{margin:4px 0 10px;font-size:13px;opacity:.9}
+  .bm-list{display:grid;gap:8px}
+  .bm-list button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.1)}
+  .bm-list button .face{width:52px;height:52px}
+  .bm-list .nm{font-weight:800;display:block}
+  .bm-list .ln{font-size:12px;color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bm-list .st{font-size:12px;color:var(--acc);letter-spacing:.05em}
+  .bm-list .won{margin-left:auto;flex:none;font-size:12px;font-weight:800;color:#1b1b1b;background:var(--acc);border-radius:99px;padding:2px 8px}
+  .bm-list .lv2{background:linear-gradient(90deg,rgba(255,91,79,.28),rgba(255,255,255,.05))}
+  .bm-list .champ{background:linear-gradient(90deg,rgba(255,210,63,.4),rgba(160,90,255,.25));border-color:rgba(255,210,63,.6)}
+  </style>
+  <div class="bm-fr"><h2>友達と 対戦(オンライン)</h2><p>2人で 同じ 合言葉を 入れると 対戦が 始まります。</p><button class="go" id="fr" style="width:100%">友達と 対戦する</button></div>
   <h2 class="sec">CPUと 対戦</h2>
-  <div class="btns">${RIVALS.map((r, i) => `<button style="text-align:left" data-i="${i}"><b>${E(r.name)}</b> ${S.wins[r.name] ? '<span style="color:var(--acc)">★ 勝った</span>' : ""}<br><span class="note">${["やさしい", "ふつう", "つよい"][r.level]} ・ ${E(r.line)}</span></button>`).join("")}</div>
+  <div class="bm-list">${RIVALS.map((r, i) => `<button data-i="${i}" class="${r.champion ? "champ" : r.level === 2 ? "lv2" : ""}">${face(r.face)}<span style="flex:1;min-width:0"><span class="nm">${E(r.name)}</span><span class="st">${"★".repeat(r.level + 1)}<span style="opacity:.3">${"★".repeat(2 - r.level)}</span> ${lv[r.level]}</span><span class="ln">${E(r.line)}</span></span>${S.wins[r.name] ? '<span class="won">勝った</span>' : ""}</button>`).join("")}</div>
 `;
   $("#fr").onclick = friendMenu;
   view.querySelectorAll("[data-i]").forEach(b => b.onclick = () => pickDeck(RIVALS[Number(b.dataset.i)]));
