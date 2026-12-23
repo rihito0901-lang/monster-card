@@ -2,10 +2,10 @@
 //   同じ 合言葉の 部屋に 2人 そろうと 始まる。部屋の 中で 名前(peer)が 小さい ほうが「親」で 対戦を 動かし、
 //   もう 1人(子)には 盤面(子から 見た 形)と「選んでね」を 送る。メッセージは 落ちる ことが あるので
 //   盤面は いつも まるごと 送り、「選んでね」は 答えが 来るまで くり返す。
-import { Game, REG } from "./engine/game.js?v=1797993810";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993810";
-import { CARDS, BY_ID } from "./cat.js?v=1797993810";
-import { BattleUI, HumanAgent } from "./battle.js?v=1797993810";
+import { Game, REG } from "./engine/game.js?v=1797993906";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993906";
+import { CARDS, BY_ID } from "./cat.js?v=1797993906";
+import { BattleUI, HumanAgent } from "./battle.js?v=1797993906";
 
 const CI = new Map(CARDS.map((c, i) => [c.id, i]));
 const ci = c => CI.get(c.id) ?? 0;

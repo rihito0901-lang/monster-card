@@ -1,10 +1,11 @@
 // 画面: ホーム・パック・対戦・デッキ・アルバム
-import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797993810";
-import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797993810";
-import { checkDeck } from "./engine/deck.js?v=1797993810";
-import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797993810";
-import { startBattle } from "./battle.js?v=1797993810";
-import { playFriend } from "./pvp.js?v=1797993810";
+import { S, save, loadLocal, connectCloud, freeState, claimFree, addCards, ownedN, ownedMap, saveStatus, FREE_N, FREE_EVERY } from "./store.js?v=1797993906";
+import { CARDS, BY_ID, img, pic, BACK, PACK_NAME, PACK_CODES, SET_NAME, RNAME, tier, rollPack, cardHTML, E, RIVALS, face, RENTAL, RECIPES, TYPES, TYPE_JP, KIND_JP, tok, ENERGY, costHTML } from "./cat.js?v=1797993906";
+import { checkDeck } from "./engine/deck.js?v=1797993906";
+import { buildOwnedDeck, bestTypes } from "./engine/autodeck.js?v=1797993906";
+import { startBattle } from "./battle.js?v=1797993906";
+import { play, soundOn, setSound } from "./sfx.js?v=1797993906";
+import { playFriend } from "./pvp.js?v=1797993906";
 
 const $ = s => document.querySelector(s);
 const view = $("#view");
@@ -126,7 +127,7 @@ function home() {
     <div class="hm-bd">${RIVALS.map(r => face(r.face, S.wins[r.name] ? "on" : "off")).join("")}</div>
   </div>
   <p class="note" style="margin-top:14px;text-align:center">${saveStatus() === "cloud" ? "持っている カードは アカウントに 保存されます。" : "持っている カードは この ブラウザに 保存されます。"}</p>`;
-  $("#claim") && ($("#claim").onclick = () => { if (claimFree()) { toast(`${FREE_N}パック もらった!`); tk(); home(); } });
+  $("#claim") && ($("#claim").onclick = () => { if (claimFree()) { play("coins"); toast(`${FREE_N}パック もらった!`); tk(); home(); } });
   $("#toPack2") && ($("#toPack2").onclick = () => go("pack"));
   $("#toEx").onclick = exchange;
   $("#toPack").onclick = () => go("pack"); $("#toBattle").onclick = () => go("battle"); $("#toDeck").onclick = () => go("deck");
@@ -206,26 +207,27 @@ async function openPacks(k, n) {
   const doSkip = () => { skip = true; ov._skip?.(); };
   oc.innerHTML = `<div class="lab">${E(PACK_NAME[k])}${all.length > 1 ? ` ×${all.length}` : ""}</div><img class="pack" src="img/p/${k}.webp" alt=""><div class="row"><button class="go" id="ogo">開ける</button><button id="oskip">${all.length > 1 ? "まとめて 見る" : "すぐに 見る"}</button></div>`;
   oc.querySelector("#oskip").onclick = doSkip;
-  await tap(oc.querySelector("#ogo"));
+  await tap(oc.querySelector("#ogo")); play("open");
   for (let pi = 0; pi < all.length && !skip; pi++) {
     const { cards, news } = all[pi];
     oc.innerHTML = `<div class="lab">${E(PACK_NAME[k])} ${all.length > 1 ? `${pi + 1}/${all.length}` : ""}</div><img class="pack" src="img/p/${k}.webp" alt="">`;
-    await wait(250); oc.querySelector(".pack").classList.add("tear"); await wait(420);
+    await wait(250); if (!skip) play("tear"); oc.querySelector(".pack").classList.add("tear"); await wait(420);
     oc.innerHTML = `<div class="lab"></div><div class="stage">${cards.map((c, i) => `<div class="cd t${tier(c)}" style="z-index:${10 - i}"><div class="flip"><img src="${BACK}" alt="">${pic(c, "f")}</div></div>`).join("")}</div><p class="note">タップで めくる</p><button id="osk">${all.length > 1 ? "まとめて 見る" : "スキップ"}</button>`;
     const lab = oc.querySelector(".lab"), st = oc.querySelector(".stage"), els = [...st.children];
     oc.querySelector("#osk").onclick = doSkip;
     for (let i = 0; i < els.length && !skip; i++) {
       const c = cards[i], el = els[i];
       await tap(st); if (skip) break;
-      if (tier(c) >= 2) { lab.textContent = "…!?"; await wait(550); }
-      el.classList.add("up");
+      if (tier(c) >= 2) { lab.textContent = "…!?"; play("tension"); await wait(550); }
+      play("flip"); el.classList.add("up"); setTimeout(() => play("r" + tier(c)), 220);
       lab.innerHTML = `${E(c.name)} ${c.r ? `<span style="color:var(--acc)">${E(c.r)}</span>` : ""}${news.includes(c.id) ? ' <span style="background:var(--hot);border-radius:6px;padding:0 6px;font-size:13px">NEW</span>' : ""}`;
       await wait(tier(c) >= 2 ? 800 : 300);
-      if (i < els.length - 1) { await tap(st); if (skip) break; el.classList.add("out"); lab.textContent = ""; await wait(180); }
+      if (i < els.length - 1) { await tap(st); if (skip) break; play("slide"); el.classList.add("out"); lab.textContent = ""; await wait(180); }
     }
     if (!skip && pi < all.length - 1) await tap(st);
   }
   const allNew = new Set(all.flatMap(x => x.news));
+  { const top = Math.max(0, ...all.flatMap(x => x.cards).map(tier)); play(skip && top >= 2 ? "r" + top : "done"); }
   const sorted = all.flatMap(x => x.cards).sort((a, b) => tier(b) - tier(a));
   oc.innerHTML = `<div class="lab">${all.length}パック 開けた!${allNew.size ? ` NEW ${allNew.size}種類` : ""}</div>
     <div class="sum">${sorted.map(c => `<button class="cd" style="padding:0" data-id="${E(c.id)}">${pic(c)}${allNew.has(c.id) ? '<span class="new">NEW</span>' : ""}${c.r && !["C", "U", "R"].includes(c.r) ? `<span class="n">${E(c.r)}</span>` : ""}</button>`).join("")}</div>
@@ -417,6 +419,9 @@ async function begin(rival, cards, reg) {
 // ── はじまり ──
 loadLocal();
 nav(); tk();
+{ const sb = document.createElement("button"); sb.id = "snd"; sb.setAttribute("aria-label", "音"); const draw = () => { sb.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${soundOn ? '<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`; sb.setAttribute("aria-pressed", soundOn ? "true" : "false"); };
+  draw(); sb.onclick = () => { setSound(!soundOn); draw(); toast(soundOn ? "音 オン" : "音 オフ"); }; $("#top").insertBefore(sb, $("#tk")); }
+document.addEventListener("click", e => { if (e.target.closest("button") && !e.target.closest("#snd")) play("tap"); }, true);
 const welcome = () => modal(`<h2>ようこそ!</h2><p>はじめての プレゼントで <b style="color:var(--acc)">好きな パックを 50パック</b> 引けます。<br>そのあとは 2時間ごとに 5パック 引けます。対戦すると パック +2(勝てば +4)。CPUに 勝つと メダルも もらえて、デッキと 交換できます。</p><div class="btns"><button class="go" id="w">パックを 開ける</button></div>`, b => b.querySelector("#w").onclick = () => { closeModal(); go("pack"); });
 if (S.first) { save(); setTimeout(() => starterGift(welcome), 300); }
 else if (!S.starter) setTimeout(() => starterGift(() => go(tab)), 300);

@@ -1,10 +1,11 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797993810";
-import { CpuAgent } from "./engine/ai.js?v=1797993810";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993810";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797993810";
-import { S, save } from "./store.js?v=1797993810";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797993810";
+import { Game, REG } from "./engine/game.js?v=1797993906";
+import { CpuAgent } from "./engine/ai.js?v=1797993906";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993906";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797993906";
+import { play } from "./sfx.js?v=1797993906";
+import { S, save } from "./store.js?v=1797993906";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797993906";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
@@ -124,13 +125,13 @@ export class BattleUI {
   async ev(g, e) {
     if (this.quit && e.k !== "end") return;
     const cpu = g.cur === 1 || this.setupCpu;
-    if (e.k === "log") { this.say(e.text); await sleep(cpu ? 420 : 160); return; }
+    if (e.k === "log") { if (/エネルギー.*つけた|つけた/.test(e.text)) play("energy"); else if (/出した|進化|覚星/.test(e.text)) play("play"); this.say(e.text); await sleep(cpu ? 420 : 160); return; }
     this.render();
-    if (e.k === "turn") { this.banner(e.p === 0 ? "あなたの 番" : `${this.rival.name}の 番`); await sleep(700); return; }
-    if (e.k === "coin") { this.banner(`コイン: ${e.heads ? "おもて" : "うら"}`); await sleep(800); return; }
-    if (e.k === "damage") { this.float(e.slot, `-${e.v}`); await sleep(cpu ? 520 : 380); return; }
-    if (e.k === "heal") { this.float(e.slot, `+${e.v}`, true); await sleep(380); return; }
-    if (e.k === "ko") { this.flash(e.slot); await sleep(650); return; }
+    if (e.k === "turn") { play("turn"); this.banner(e.p === 0 ? "あなたの 番" : `${this.rival.name}の 番`); await sleep(700); return; }
+    if (e.k === "coin") { play("coin"); this.banner(`コイン: ${e.heads ? "おもて" : "うら"}`); await sleep(800); return; }
+    if (e.k === "damage") { play("hit"); this.float(e.slot, `-${e.v}`); await sleep(cpu ? 520 : 380); return; }
+    if (e.k === "heal") { play("heal"); this.float(e.slot, `+${e.v}`, true); await sleep(380); return; }
+    if (e.k === "ko") { play("ko"); this.flash(e.slot); await sleep(650); return; }
     if (e.k === "end") return;
     if (cpu) await sleep(260);
   }
@@ -321,6 +322,7 @@ export class BattleUI {
       const win = w === 0, draw = w === -1;
       // ごほうび: 最後まで 戦えば パック +2、勝てば さらに +2(こうさんは なし)
       const packs = this.quit ? 0 : win ? 4 : 2;
+      play(win ? "win" : "lose");
       if (packs) { S.tickets += packs; save(); const el = document.getElementById("tkn"); if (el) el.textContent = S.tickets; }
       this.render();
       this.sheet(`<div style="text-align:center"><h2 style="font-size:30px;color:${win ? "#ffd23f" : "#fff"}">${win ? "勝ち!" : draw ? "引き分け" : "負け…"}</h2><p>${E(this.g.reason)}</p>${win ? `<p class="note">${E(this.rival.name)}に 勝った!${this.rival.pvp ? "" : " メダル +1"}</p>` : ""}${packs ? `<p style="font-size:20px;font-weight:800;color:#ffd23f">パック +${packs}</p>` : `<p class="note">こうさんした ときは パックは もらえません</p>`}<div class="btns"><button class="go" id="ok">もどる</button></div></div>`, m => { m.onclick = null; m.querySelector("#ok").onclick = () => res(); });

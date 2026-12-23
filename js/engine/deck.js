@@ -1,6 +1,6 @@
 // デッキの チェックと 自動づくり(CPU用・ポケポケ用)
-import { isBasicMon, isEvo, isBasicEnergy, isMon, baseName, makeRng } from "./util.js?v=1797993810";
-import { REG } from "./game.js?v=1797993810";
+import { isBasicMon, isEvo, isBasicEnergy, isMon, baseName, makeRng } from "./util.js?v=1797993906";
+import { REG } from "./game.js?v=1797993906";
 
 // list = [[printId, 枚数], ...]   byId = Map(id → card)
 export function checkDeck(list, byId, reg = "standard") {
