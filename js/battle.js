@@ -1,11 +1,11 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797993906";
-import { CpuAgent } from "./engine/ai.js?v=1797993906";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797993906";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797993906";
-import { play } from "./sfx.js?v=1797993906";
-import { S, save } from "./store.js?v=1797993906";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797993906";
+import { Game, REG } from "./engine/game.js?v=1797994228";
+import { CpuAgent } from "./engine/ai.js?v=1797994228";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994228";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994228";
+import { play } from "./sfx.js?v=1797994228";
+import { S, save } from "./store.js?v=1797994228";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994228";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
@@ -18,8 +18,8 @@ const CSS = `<style>
 #battle .bar b{font-size:13px}
 #battle .bar .sp{flex:1}
 #battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
-#battle{--pw:min(11vw,46px,5.4vh);--zw:min(5vw,20px,2.6vh);--bw:min(calc((100vw - 36px) / 5),7.2vh);--aw:min(25vw,118px,10.6vh);--hw:min(19vw,92px,9vh)}
-@supports(height:1dvh){#battle{--pw:min(11vw,46px,5.4dvh);--zw:min(5vw,20px,2.6dvh);--bw:min(calc((100vw - 36px) / 5),7.2dvh);--aw:min(25vw,118px,10.6dvh);--hw:min(19vw,92px,9dvh)}}
+#battle{--pw:min(11vw,46px,4.9vh);--zw:min(5vw,20px,2.6vh);--bw:min(calc((100vw - 36px) / 5),7.2vh);--aw:min(25vw,118px,10.6vh);--hw:min(19vw,92px,9vh)}
+@supports(height:1dvh){#battle{--pw:min(11vw,46px,4.9dvh);--zw:min(5vw,20px,2.6dvh);--bw:min(calc((100vw - 36px) / 5),7.2dvh);--aw:min(25vw,118px,10.6dvh);--hw:min(19vw,92px,9dvh)}}
 #battle .bench{display:grid;grid-template-columns:repeat(5,var(--bw));justify-content:center;gap:4px}
 #battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
 #battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
@@ -69,7 +69,8 @@ const CSS = `<style>
 #battle .pile .pic{border-radius:4px;width:100%;height:100%}
 #battle .pile b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#000c;border-radius:99px;font-size:10px;line-height:1.5;padding:0 6px;color:#fff}
 #battle .pile em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:7px;white-space:nowrap;letter-spacing:-.05em;color:rgba(255,255,255,.35);font-weight:800}
-#battle .piles{display:flex;gap:7px;align-items:center}
+#battle .piles{display:flex;flex-direction:column;gap:7px;align-items:center}
+#battle .piles.op{flex-direction:column-reverse}
 #battle .plate{display:flex;align-items:center;gap:6px;min-width:0;flex:1}#battle .plate .who{max-width:none}
 #battle .plate .face{width:24px;height:24px;box-shadow:0 0 0 1.5px #fff}
 #battle .plate .me{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#1b1b1b;font-weight:800;font-size:12px;flex:none}
@@ -163,7 +164,7 @@ export class BattleUI {
     const can = c => acts.some(a => a.uid !== undefined && idOf(a.uid) === c.id);
     const myTurn = !!this.acts;
     const prz = p => `<div class="prz" aria-label="サイド ${p.prizes.length}枚">${Array.from({ length: R.prizes ?? 6 }, (_, k) => `<i class="${k < p.prizes.length ? "" : "x"}"></i>`).join("")}</div>`;
-    const piles = (p, who) => `<div class="piles"><div class="pile dk" aria-label="山札"><b>${p.deck.length}</b></div><button class="pile" data-tr="${who}" aria-label="トラッシュ">${p.discard.length ? pic(p.discard[p.discard.length - 1]) : "<em>トラッシュ</em>"}<b>${p.discard.length}</b></button></div>`;
+    const piles = (p, who) => `<div class="piles ${who ? "op" : ""}"><div class="pile dk" aria-label="山札"><b>${p.deck.length}</b></div><button class="pile" data-tr="${who}" aria-label="トラッシュ">${p.discard.length ? pic(p.discard[p.discard.length - 1]) : "<em>トラッシュ</em>"}<b>${p.discard.length}</b></button></div>`;
     const curMe = g.cur === 0;
     bb.innerHTML = `
       <div class="bar"><span class="plate">${face(this.rival.face)}<span class="who">${E(this.rival.name)}</span></span><span class="sp"></span></div>
