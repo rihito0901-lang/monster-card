@@ -1,7 +1,7 @@
 // おすすめデッキ: 持っている カードだけで ルールに 合う デッキを 組む(基本エネルギーは 何枚でも 使える)
-import { isMon, isBasicMon, isBasicEnergy } from "./util.js?v=1797994318";
-import { REG } from "./game.js?v=1797994318";
-import { checkDeck } from "./deck.js?v=1797994318";
+import { isMon, isBasicMon, isBasicEnergy } from "./util.js?v=1797994637";
+import { REG } from "./game.js?v=1797994637";
+import { checkDeck } from "./deck.js?v=1797994637";
 
 const baseOf = c => c.base ?? c.name;
 const maxDmg = c => Math.max(0, ...(c.attacks ?? []).map(a => parseInt(a.dmg) || 0));

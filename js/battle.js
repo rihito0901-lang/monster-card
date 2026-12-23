@@ -1,11 +1,11 @@
 // 対戦画面(スマホ縦): 上が 相手、下が 自分。カードを タップして 操作
-import { Game, REG } from "./engine/game.js?v=1797994318";
-import { CpuAgent } from "./engine/ai.js?v=1797994318";
-import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994318";
-import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994318";
-import { play } from "./sfx.js?v=1797994318";
-import { S, save } from "./store.js?v=1797994318";
-import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994318";
+import { Game, REG } from "./engine/game.js?v=1797994637";
+import { CpuAgent } from "./engine/ai.js?v=1797994637";
+import { expand, fillEnergy, toHalf } from "./engine/deck.js?v=1797994637";
+import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js?v=1797994637";
+import { play } from "./sfx.js?v=1797994637";
+import { S, save } from "./store.js?v=1797994637";
+import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js?v=1797994637";
 
 const root = () => document.getElementById("battle");
 const sleep = ms => new Promise(r => setTimeout(r, ms * (globalThis.__mcardSpeed ?? 1)));
@@ -18,8 +18,8 @@ const CSS = `<style>
 #battle .bar b{font-size:13px}
 #battle .bar .sp{flex:1}
 #battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
-#battle{--pw:min(11vw,46px,4.9vh);--zw:min(5vw,20px,2.6vh);--bw:min(calc((100vw - 36px) / 5),7.2vh);--aw:min(25vw,118px,10.6vh);--hw:min(19vw,92px,9vh)}
-@supports(height:1dvh){#battle{--pw:min(11vw,46px,4.9dvh);--zw:min(5vw,20px,2.6dvh);--bw:min(calc((100vw - 36px) / 5),7.2dvh);--aw:min(25vw,118px,10.6dvh);--hw:min(19vw,92px,9dvh)}}
+#battle{--sw:min(14vw,58px);--pw:min(calc(var(--sw) - 8px),4.8vh);--zw:min(calc(var(--sw) - 16px),4vh);--bw:min(calc((100vw - 2 * var(--sw) - 50px) / 5),7.2vh);--aw:min(25vw,118px,10.6vh);--hw:min(19vw,92px,9vh)}
+@supports(height:1dvh){#battle{--sw:min(14vw,58px);--pw:min(calc(var(--sw) - 8px),4.8dvh);--zw:min(calc(var(--sw) - 16px),4dvh);--bw:min(calc((100vw - 2 * var(--sw) - 50px) / 5),7.2dvh);--aw:min(25vw,118px,10.6dvh);--hw:min(19vw,92px,9dvh)}}
 #battle .bench{display:grid;grid-template-columns:repeat(5,var(--bw));justify-content:center;gap:4px}
 #battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
 #battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
@@ -60,8 +60,19 @@ const CSS = `<style>
 #battle .half.turn{border-color:rgba(255,210,63,.7);box-shadow:inset 0 0 24px rgba(0,0,0,.25),0 0 14px rgba(255,210,63,.35)}
 #battle .slot:not(.has)::after{content:attr(data-l);position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:rgba(255,255,255,.28);font-weight:800;letter-spacing:.05em}
 #battle .act:not(.has){outline:1.5px dashed rgba(255,255,255,.3);background:radial-gradient(circle,rgba(255,255,255,.08),rgba(0,0,0,.15))}
-#battle .side{display:flex;align-items:center;justify-content:center;gap:6px;height:100%}
-#battle .prz{display:grid;grid-template-columns:repeat(2,var(--zw));gap:3px}
+#battle .half{display:grid;grid-template-columns:var(--sw) minmax(0,1fr) var(--sw);gap:3px;align-items:stretch;padding:2px 3px!important}
+#battle .hc{display:flex;flex-direction:column;gap:3px;justify-content:center}
+#battle .hc .actrow{display:flex;justify-content:center}
+#battle .hc .bench{padding:0}
+#battle .hl,#battle .hr{display:flex;flex-direction:column;align-items:center;gap:6px}
+#battle .me .hl{justify-content:flex-end}#battle .me .hr{justify-content:flex-end}
+#battle .opp .hl{justify-content:flex-start}#battle .opp .hr{justify-content:flex-start}
+#battle .log .stad{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:1}
+#battle .prz{display:flex;flex-direction:column;gap:4px;align-items:center}
+#battle .prz .pr{position:relative;width:calc(var(--zw) + 5px);height:calc(var(--zw) * 1.4 + 5px)}
+#battle .prz .pr i{position:absolute}
+#battle .prz .pr i:nth-child(2){left:5px;top:5px}
+#battle .opp .prz .pr i:nth-child(2){left:0;top:0}#battle .opp .prz .pr i:nth-child(1){left:5px;top:5px}
 #battle .prz i{width:var(--zw);aspect-ratio:256/358;border-radius:2px;background:url(img/back.webp) center/cover;box-shadow:0 1px 3px #0008}
 #battle .prz i.x{background:none;outline:1px dashed rgba(255,255,255,.22)}
 #battle .pile{position:relative;width:var(--pw);aspect-ratio:256/358;border-radius:4px;padding:0;min-height:0;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.22)}
@@ -69,8 +80,6 @@ const CSS = `<style>
 #battle .pile .pic{border-radius:4px;width:100%;height:100%}
 #battle .pile b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#000c;border-radius:99px;font-size:10px;line-height:1.5;padding:0 6px;color:#fff}
 #battle .pile em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:7px;white-space:nowrap;letter-spacing:-.05em;color:rgba(255,255,255,.35);font-weight:800}
-#battle .piles{display:flex;flex-direction:column;gap:7px;align-items:center}
-#battle .piles.op{flex-direction:column-reverse}
 #battle .plate{display:flex;align-items:center;gap:6px;min-width:0;flex:1}#battle .plate .who{max-width:none}
 #battle .plate .face{width:24px;height:24px;box-shadow:0 0 0 1.5px #fff}
 #battle .plate .me{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#1b1b1b;font-weight:800;font-size:12px;flex:none}
@@ -163,20 +172,23 @@ export class BattleUI {
     const idOf = u => me.hand.find(h => h.uid === u)?.id;
     const can = c => acts.some(a => a.uid !== undefined && idOf(a.uid) === c.id);
     const myTurn = !!this.acts;
-    const prz = p => `<div class="prz" aria-label="サイド ${p.prizes.length}枚">${Array.from({ length: R.prizes ?? 6 }, (_, k) => `<i class="${k < p.prizes.length ? "" : "x"}"></i>`).join("")}</div>`;
-    const piles = (p, who) => `<div class="piles ${who ? "op" : ""}"><div class="pile dk" aria-label="山札"><b>${p.deck.length}</b></div><button class="pile" data-tr="${who}" aria-label="トラッシュ">${p.discard.length ? pic(p.discard[p.discard.length - 1]) : "<em>トラッシュ</em>"}<b>${p.discard.length}</b></button></div>`;
+    const prz = p => { const tot = R.prizes ?? 6, per = Math.max(1, Math.ceil(tot / 3)), n = p.prizes.length; let k = 0; return `<div class="prz" aria-label="サイド ${n}枚">${Array.from({ length: Math.ceil(tot / per) }, () => `<div class="pr">${Array.from({ length: per }, () => `<i class="${k++ < n ? "" : "x"}"></i>`).join("")}</div>`).join("")}</div>`; };
+    const deckP = p => `<div class="pile dk" aria-label="山札"><b>${p.deck.length}</b></div>`;
+    const trashP = (p, who) => `<button class="pile" data-tr="${who}" aria-label="トラッシュ">${p.discard.length ? pic(p.discard[p.discard.length - 1]) : "<em>トラッシュ</em>"}<b>${p.discard.length}</b></button>`;
     const curMe = g.cur === 0;
     bb.innerHTML = `
       <div class="bar"><span class="plate">${face(this.rival.face)}<span class="who">${E(this.rival.name)}</span></span><span class="sp"></span></div>
       <div class="ohand" aria-label="相手の 手札 ${op.hand.length}枚">${ohand(op.hand.length)}</div>
       <div class="half opp ${curMe ? "" : "turn"}">
-      <div class="bench opp">${bench(op, false)}</div>
-      <div class="mid" style="grid-template-columns:1fr var(--aw) 1fr"><div class="side">${piles(op, 1)}</div>${this.slotHTML(op.active, true, false)}<div class="side">${prz(op)}</div></div>
+      <div class="hl">${trashP(op, 1)}${deckP(op)}</div>
+      <div class="hc"><div class="bench opp">${bench(op, false)}</div><div class="actrow">${this.slotHTML(op.active, true, false)}</div></div>
+      <div class="hr">${prz(op)}</div>
       </div>
       <div class="log">${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
       <div class="half me ${curMe ? "turn" : ""}">
-      <div class="mid" style="grid-template-columns:1fr var(--aw) 1fr"><div class="side">${prz(me)}</div>${this.slotHTML(me.active, true, true)}<div class="side">${piles(me, 0)}</div></div>
-      <div class="bench">${bench(me, true)}</div>
+      <div class="hl">${prz(me)}</div>
+      <div class="hc"><div class="actrow">${this.slotHTML(me.active, true, true)}</div><div class="bench">${bench(me, true)}</div></div>
+      <div class="hr">${deckP(me)}${trashP(me, 0)}</div>
       </div>
       <div class="tray">
       <div class="bar"><span class="plate"><span class="me">あ</span><span class="who">あなた</span></span><span class="sp"></span><span>手札<b>${me.hand.length}</b></span></div>
