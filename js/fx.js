@@ -1,6 +1,6 @@
 // 対戦の 演出(カードが 飛ぶ・ワザ・きぜつ・コイン・スタンプ)
-import { play } from "./sfx.js?v=1798009394";
-import { pic, E } from "./cat.js?v=1798009394";
+import { play } from "./sfx.js?v=1798009769";
+import { pic, E } from "./cat.js?v=1798009769";
 
 export const TYPE_COL = { fire: "#ff6a2b", water: "#2fa8ff", grass: "#43c45a", thunder: "#ffd21f", fight: "#e0863a", mind: "#d65bd6", dark: "#6b4fa8", steel: "#9fb3c2", dragon: "#c9a227", none: "#e8e8e8" };
 const sleep = ms => new Promise(r => setTimeout(r, ms * (window.__mcardSpeed ?? 1)));
@@ -20,10 +20,11 @@ export const FX_CSS = `
 #battle .fxl .ring{position:fixed;left:0;top:0;border-radius:50%;border:4px solid #fff}
 #battle .fxl .coinw{position:fixed;left:50%;top:42%;width:110px;height:110px;margin:-55px 0 0 -55px;perspective:600px}
 #battle .fxl .coin{position:absolute;inset:0;transform-style:preserve-3d}
-#battle .fxl .coin i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px}
-#battle .fxl .coin .f{background:radial-gradient(circle at 35% 30%,#fff7c8,#ffd23f 45%,#c98a00);box-shadow:inset 0 0 0 6px #e6a800,inset 0 0 0 9px #fff2a8;color:#7a4b00}
-#battle .fxl .coin .b{background:radial-gradient(circle at 35% 30%,#eaf6ff,#8fb8d8 45%,#4d7494);box-shadow:inset 0 0 0 6px #5f88a8,inset 0 0 0 9px #d8ecff;color:#1d3a52;transform:rotateY(180deg)}
-#battle .fxl .coin svg{width:52px;height:52px}
+#battle .fxl .coin i{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#battle .fxl .coin i svg{width:100%;height:100%;display:block}
+#battle .fxl .coin .f{transform:translateZ(4px)}
+#battle .fxl .coin .b{transform:rotateY(180deg) translateZ(4px)}
+#battle .fxl .coin i.e{position:absolute;inset:1px;border-radius:50%;backface-visibility:visible;-webkit-backface-visibility:visible;filter:none}
 #battle .fxl .clab{position:fixed;left:0;right:0;top:calc(42% + 70px);text-align:center;font-size:24px;font-weight:800;color:#fff;text-shadow:0 3px 0 #000a}
 #battle .fxl .stp{position:fixed;font-size:54px;line-height:1;padding:10px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 20px #0007}
 #battle .fxl .stp::after{content:"";position:absolute;left:24px;width:16px;height:16px;background:#fff;transform:rotate(45deg)}
@@ -173,9 +174,29 @@ export class FX {
   // 3Dコイン
   async coin(heads, label = "") {
     const sp = window.__mcardSpeed ?? 1;
-    const star = `<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z" fill="#fff6c2" stroke="#a06c00" stroke-width="1.2"/></svg>`;
-    const moon = `<svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 100 18 7 7 0 010-18z" fill="#eaf6ff" stroke="#2e5574" stroke-width="1.2"/></svg>`;
-    const w = this.el("coinw", `<div class="coin"><i class="f">${star}</i><i class="b">${moon}</i></div>`);
+    const face = (front) => {
+      const g = front ? ["#fff8cf", "#ffd23f", "#e0a000", "#8a5a00"] : ["#f2f9ff", "#b9d3e8", "#7f9fbb", "#34536e"];
+      const id = front ? "cf" : "cb";
+      const motif = front
+        ? `<path d="M50 24l7.6 15.5 17.1 2.5-12.4 12.1 2.9 17-15.2-8-15.2 8 2.9-17L25.3 42l17.1-2.5z" fill="${g[3]}" opacity=".55" transform="translate(1.6 2)"/><path d="M50 24l7.6 15.5 17.1 2.5-12.4 12.1 2.9 17-15.2-8-15.2 8 2.9-17L25.3 42l17.1-2.5z" fill="url(#${id}s)" stroke="${g[2]}" stroke-width="1.2"/><path d="M50 30l5 10.5 6-.8-11 11.2z" fill="#fff" opacity=".55"/>`
+        : `<mask id="${id}m"><rect width="100" height="100" fill="#fff"/><circle cx="58" cy="44" r="20" fill="#000"/></mask><g transform="translate(1.6 2)" opacity=".5"><circle cx="48" cy="52" r="22" fill="${g[3]}" mask="url(#${id}m)"/></g><circle cx="48" cy="52" r="22" fill="url(#${id}s)" stroke="${g[2]}" stroke-width="1.2" mask="url(#${id}m)"/><path d="M68 62l1.6 3.4 3.6.4-2.7 2.4.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.4 3.6-.4z M71 34l1 2.1 2.3.3-1.7 1.5.5 2.3-2.1-1.2-2.1 1.2.5-2.3-1.7-1.5 2.3-.3z M60 74l.8 1.6 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="url(#${id}s)" stroke="${g[2]}" stroke-width=".6"/>`;
+      return `<svg viewBox="0 0 100 100"><defs>
+        <radialGradient id="${id}g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${g[0]}"/><stop offset=".45" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[2]}"/></radialGradient>
+        <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".5" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[2]}"/></linearGradient>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[3]}"/></linearGradient>
+        <path id="${id}a" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1-66 0"/></defs>
+        <circle cx="50" cy="50" r="49.5" fill="url(#${id}r)"/>
+        <circle cx="50" cy="50" r="47.5" fill="none" stroke="${g[3]}" stroke-width="3" stroke-dasharray="1.3 1.3" opacity=".7"/>
+        <circle cx="50" cy="50" r="45" fill="url(#${id}g)"/>
+        <circle cx="50" cy="50" r="39" fill="none" stroke="${g[2]}" stroke-width="1.4"/>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="${g[3]}" stroke-width="1.6" stroke-dasharray=".1 3.2" stroke-linecap="round" opacity=".6"/>
+        <text font-size="6.4" font-weight="800" letter-spacing="1.6" fill="${g[3]}" opacity=".75"><textPath href="#${id}a" startOffset="0">${front ? "MONSTER ★ CARD ★ MONSTER ★ CARD ★" : "MOON ☾ NIGHT ☾ MOON ☾ NIGHT ☾"}</textPath></text>
+        ${motif}
+        <ellipse cx="36" cy="28" rx="20" ry="11" fill="#fff" opacity=".28" transform="rotate(-30 36 28)"/>
+      </svg>`;
+    };
+    const edge = Array.from({ length: 7 }, (_, i) => `<i class="e" style="transform:translateZ(${i - 3}px);background:${i % 2 ? "#9c8a5a" : "#6f6242"}"></i>`).join("");
+    const w = this.el("coinw", `<div class="coin">${edge}<i class="f">${face(true)}</i><i class="b">${face(false)}</i></div>`);
     const c = w.firstChild, turns = 6 + (heads ? 0 : 1);
     play("coinspin");
     await c.animate([

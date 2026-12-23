@@ -1,5 +1,5 @@
 // カードの 効果(fx)を 実行する
-import { isMon, isBasicMon, isEvo, isBasicEnergy, isRule, baseName, TYPE_JP } from "./util.js?v=1798009394";
+import { isMon, isBasicMon, isEvo, isBasicEnergy, isRule, baseName, TYPE_JP } from "./util.js?v=1798009769";
 
 const BEFORE = new Set(["dmgPlus", "dmgPerCounter", "dmgCoins", "dmgPerAlly", "dmgPerAllyEnergy", "failUnless", "dmgPerHand", "dmgPerOppPrize", "dmgPerHandMult", "dmgPerSelfEnergy", "discardFieldEnergyMult", "discardHandEnergyMult"]);
 
