@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const view = $("#view");
 export function toast(t, ms = 1800) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), ms); }
 export function modal(html, mount) {
-  const m = $("#modal"), b = $("#mbox"); b.innerHTML = html; m.classList.add("on");
+  const m = $("#modal"), b = $("#mbox"); b.innerHTML = html; m.classList.add("on"); b.scrollTop = 0;
   const close = () => m.classList.remove("on");
   m.onclick = e => { if (e.target === m) close(); };
   b.querySelectorAll("[data-close]").forEach(x => x.onclick = close);
