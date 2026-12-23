@@ -110,7 +110,7 @@ function home() {
   </div>
   <div class="hm-tiles">
     <button class="t1" id="toPack"><svg viewBox="0 0 24 24">${ICON.pack}</svg>パックを 開ける<small>のこり ${S.tickets}パック</small></button>
-    <button class="t2" id="toBattle"><svg viewBox="0 0 24 24">${ICON.battle}</svg>CPUと 対戦<small>勝つと メダル +1</small></button>
+    <button class="t2" id="toBattle"><svg viewBox="0 0 24 24">${ICON.battle}</svg>CPUと 対戦<small>パック +2・勝てば +4</small></button>
     <button class="t3" id="toFriend"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" fill="currentColor"/><circle cx="17" cy="9" r="3" fill="currentColor"/><path d="M1 21c0-4 3-7 7-7s7 3 7 7zM14 21c0-2 0-4-1-5 4-1 9 1 9 5z" fill="currentColor"/></svg>友達と 対戦<small>合言葉で つながる</small></button>
     <button class="t4" id="toDeck"><svg viewBox="0 0 24 24">${ICON.deck}</svg>デッキを 作る<small>${S.decks.length}個 持っている</small></button>
   </div>
@@ -403,19 +403,21 @@ async function friendBegin(code, nick, cards, reg) {
     closeModal();
     if (w === -2 && !ab) toast("対戦が 始まりませんでした");
     if (w === 0) { S.pvpWins = (S.pvpWins ?? 0) + 1; save(); }
+    tk();
   } catch (e) { console.warn(e); modal(`<h2>つながりませんでした</h2><p>${E(e?.message ?? String(e))}</p><p class="note">もう一度 ためすか、別の 合言葉に してね。</p><div class="btns"><button data-close>とじる</button></div>`); }
   go("battle");
 }
 async function begin(rival, cards, reg) {
   const res = await startBattle({ rival, myCards: cards, reg });
-  if (res === 0) { S.wins[rival.name] = (S.wins[rival.name] ?? 0) + 1; S.medals = (S.medals ?? 0) + 1; save(); toast("勝った! メダルを 1枚 もらった"); }
+  if (res === 0) { S.wins[rival.name] = (S.wins[rival.name] ?? 0) + 1; S.medals = (S.medals ?? 0) + 1; save(); toast("勝った! メダル +1"); }
+  tk();
   go("battle");
 }
 
 // ── はじまり ──
 loadLocal();
 nav(); tk();
-const welcome = () => modal(`<h2>ようこそ!</h2><p>はじめての プレゼントで <b style="color:var(--acc)">好きな パックを 50パック</b> 引けます。<br>そのあとは 2時間ごとに 5パック 引けます。CPUに 勝つと メダルが もらえて、デッキと 交換できます。</p><div class="btns"><button class="go" id="w">パックを 開ける</button></div>`, b => b.querySelector("#w").onclick = () => { closeModal(); go("pack"); });
+const welcome = () => modal(`<h2>ようこそ!</h2><p>はじめての プレゼントで <b style="color:var(--acc)">好きな パックを 50パック</b> 引けます。<br>そのあとは 2時間ごとに 5パック 引けます。対戦すると パック +2(勝てば +4)。CPUに 勝つと メダルも もらえて、デッキと 交換できます。</p><div class="btns"><button class="go" id="w">パックを 開ける</button></div>`, b => b.querySelector("#w").onclick = () => { closeModal(); go("pack"); });
 if (S.first) { save(); setTimeout(() => starterGift(welcome), 300); }
 else if (!S.starter) setTimeout(() => starterGift(() => go(tab)), 300);
 go("home");

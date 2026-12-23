@@ -3,6 +3,7 @@ import { Game, REG } from "./engine/game.js";
 import { CpuAgent } from "./engine/ai.js";
 import { expand, fillEnergy, toHalf } from "./engine/deck.js";
 import { STATUS_JP, KIND_JP, TYPE_JP } from "./engine/util.js";
+import { S, save } from "./store.js";
 import { BY_ID, img, pic, face, BACK, cardHTML, E, rivalDeck, tok, costHTML } from "./cat.js";
 
 const root = () => document.getElementById("battle");
@@ -318,8 +319,11 @@ export class BattleUI {
   result(w) {
     return new Promise(res => {
       const win = w === 0, draw = w === -1;
+      // ごほうび: 最後まで 戦えば パック +2、勝てば さらに +2(こうさんは なし)
+      const packs = this.quit ? 0 : win ? 4 : 2;
+      if (packs) { S.tickets += packs; save(); const el = document.getElementById("tkn"); if (el) el.textContent = S.tickets; }
       this.render();
-      this.sheet(`<div style="text-align:center"><h2 style="font-size:30px;color:${win ? "#ffd23f" : "#fff"}">${win ? "勝ち!" : draw ? "引き分け" : "負け…"}</h2><p>${E(this.g.reason)}</p>${win ? `<p class="note">${E(this.rival.name)}に 勝った!${this.rival.pvp ? "" : " メダル +1"}</p>` : ""}<div class="btns"><button class="go" id="ok">もどる</button></div></div>`, m => { m.onclick = null; m.querySelector("#ok").onclick = () => res(); });
+      this.sheet(`<div style="text-align:center"><h2 style="font-size:30px;color:${win ? "#ffd23f" : "#fff"}">${win ? "勝ち!" : draw ? "引き分け" : "負け…"}</h2><p>${E(this.g.reason)}</p>${win ? `<p class="note">${E(this.rival.name)}に 勝った!${this.rival.pvp ? "" : " メダル +1"}</p>` : ""}${packs ? `<p style="font-size:20px;font-weight:800;color:#ffd23f">パック +${packs}</p>` : `<p class="note">こうさんした ときは パックは もらえません</p>`}<div class="btns"><button class="go" id="ok">もどる</button></div></div>`, m => { m.onclick = null; m.querySelector("#ok").onclick = () => res(); });
     });
   }
 }
