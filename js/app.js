@@ -27,7 +27,7 @@ export function showCard(c, extra = "") {
 // ── 下の メニュー ──
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/>',
-  pack: '<rect x="5" y="2" width="14" height="20" rx="2" fill="currentColor"/><path d="M5 6h14M5 18h14" stroke="#0e1f6b" stroke-width="2"/>',
+  pack: '<rect x="5" y="2" width="14" height="20" rx="2" fill="currentColor"/><path d="M5 6h14M5 18h14" stroke="#0b5f9e" stroke-width="2"/>',
   battle: '<path d="M4 4l7 7-2 2-7-7zM20 4l-7 7 2 2 7-7zM8 14l2 2-5 5-2-2zM16 14l-2 2 5 5 2-2z" fill="currentColor"/>',
   deck: '<rect x="3" y="6" width="13" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="8" y="2" width="13" height="16" rx="2" fill="currentColor"/>',
   album: '<rect x="3" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/>',
@@ -55,12 +55,12 @@ function home() {
   const R = 26, L = 2 * Math.PI * R;
   view.innerHTML = `
   <style>
-  .hm-hero{position:relative;margin:-14px -14px 0;padding:18px 14px 26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#3f6dff 0%,#1a35a8 55%,transparent 80%)}
+  .hm-hero{position:relative;margin:-14px -14px 0;padding:18px 14px 26px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#9be2ff 0%,#2fa6e6 55%,transparent 80%)}
   .hm-hero::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 40s linear infinite;pointer-events:none}
   @keyframes spin{to{transform:rotate(360deg)}}
   .hm-logo{position:relative;text-align:center}
   .hm-logo small{display:block;font-size:12px;letter-spacing:.3em;color:var(--soft)}
-  .hm-logo b{display:block;font-size:34px;line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #0e1f6b,0 0 18px rgba(255,210,63,.55);-webkit-text-stroke:1px #0e1f6b}
+  .hm-logo b{display:block;font-size:34px;line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #0b5f9e,0 0 18px rgba(255,210,63,.55);-webkit-text-stroke:1px #0b5f9e}
   .hm-logo b span{color:var(--acc)}
   .hm-show{position:relative;display:flex;justify-content:center;height:190px;margin-top:14px}
   .hm-show>*{position:absolute;top:0;width:118px;border-radius:9px;box-shadow:0 10px 24px #0009;overflow:hidden}
@@ -71,7 +71,7 @@ function home() {
   @keyframes float{50%{transform:translateY(-6px)}}
   @keyframes sheen{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
   .hm-show img{width:100%}
-  .hm-free{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#2848d6,#14278f);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px;margin-top:-8px;position:relative;box-shadow:0 8px 24px #0005}
+  .hm-free{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#3cb2ef,#1580c8);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px;margin-top:-8px;position:relative;box-shadow:0 8px 24px #0005}
   .hm-ring{flex:none;position:relative;width:64px;height:64px}
   .hm-ring svg{width:64px;height:64px;transform:rotate(-90deg)}
   .hm-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:var(--acc)}
@@ -349,7 +349,7 @@ function battleMenu() {
   .bm-list button .face{width:52px;height:52px}
   .bm-list .nm{font-weight:800;display:block}
   .bm-list .ln{font-size:12px;color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bm-list .st{font-size:12px;color:var(--acc);letter-spacing:.05em}
+  .bm-list .st{font-size:12px;color:#ffe680;letter-spacing:.05em;text-shadow:0 1px 2px rgba(0,50,100,.6)}
   .bm-list .won{margin-left:auto;flex:none;font-size:12px;font-weight:800;color:#1b1b1b;background:var(--acc);border-radius:99px;padding:2px 8px}
   .bm-list .lv2{background:linear-gradient(90deg,rgba(255,91,79,.28),rgba(255,255,255,.05))}
   .bm-list .champ{background:linear-gradient(90deg,rgba(255,210,63,.4),rgba(160,90,255,.25));border-color:rgba(255,210,63,.6)}

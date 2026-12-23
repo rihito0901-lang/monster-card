@@ -198,7 +198,7 @@ export class BattleUI {
   sheet(html, mount) {
     let m = root().querySelector(".sh");
     if (!m) { m = document.createElement("div"); m.className = "sh"; root().append(m); }
-    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#13227a;border-radius:18px 18px 0 0;width:100%;max-height:82vh;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
+    m.innerHTML = `<style>.sh{position:absolute;inset:0;z-index:5;background:rgba(0,10,5,.7);display:flex;align-items:flex-end}.sh .in{background:#1683c9;border-radius:18px 18px 0 0;width:100%;max-height:82vh;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.sh h2{font-size:18px;margin-bottom:8px}</style><div class="in ctext">${html}</div>`;
     m.onclick = e => { if (e.target === m) this.closeSheet(); };
     m.querySelectorAll("[data-x]").forEach(x => x.onclick = () => this.closeSheet());
     mount?.(m);
