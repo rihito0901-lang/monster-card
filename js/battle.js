@@ -16,8 +16,8 @@ const CSS = `<style>
 #battle .bar b{font-size:13px}
 #battle .bar .sp{flex:1}
 #battle .pz{display:inline-flex;gap:2px}#battle .pz i{width:9px;height:12px;border-radius:2px;background:#fff;opacity:.85}
-#battle{--bw:min(calc((100vw - 36px) / 5),8.5vh);--aw:min(25vw,118px,12vh);--hw:min(19vw,92px,10vh)}
-@supports(height:1dvh){#battle{--bw:min(calc((100vw - 36px) / 5),8.5dvh);--aw:min(25vw,118px,12dvh);--hw:min(19vw,92px,10dvh)}}
+#battle{--bw:min(calc((100vw - 36px) / 5),7.6vh);--aw:min(25vw,118px,11vh);--hw:min(19vw,92px,9.4vh)}
+@supports(height:1dvh){#battle{--bw:min(calc((100vw - 36px) / 5),7.6dvh);--aw:min(25vw,118px,11dvh);--hw:min(19vw,92px,9.4dvh)}}
 #battle .bench{display:grid;grid-template-columns:repeat(5,var(--bw));justify-content:center;gap:4px}
 #battle .mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 4%}
 #battle .slot{position:relative;aspect-ratio:256/358;border-radius:6px;background:rgba(0,0,0,.18);outline:1px dashed rgba(255,255,255,.25);padding:0;min-height:0}
@@ -53,6 +53,10 @@ const CSS = `<style>
 @keyframes bn{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #battle .opp .slot{transform:none}
 #battle .who{font-weight:800}
+#battle .ohand{display:flex;flex:none;justify-content:center;height:30px;padding-top:2px;overflow:hidden;margin:-2px 0 2px;pointer-events:none}
+#battle .ohand i{flex:none;width:30px;height:42px;margin-left:-17px;border-radius:3px;background:url(img/back.webp) center/cover;box-shadow:0 2px 4px #0008;transform-origin:50% 0;transition:transform .25s}
+#battle .ohand i:first-child{margin-left:0}
+#battle .ohand .n{flex:none;align-self:flex-start;margin-left:6px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
 #battle .thinking{opacity:.75}
 </style>`;
 
@@ -122,6 +126,7 @@ export class BattleUI {
       ${s.tool ? `<img class="tl" src="img/t10.png" alt="どうぐ">` : ""}<div class="hp ${hp * 4 <= mx ? "lo" : ""}">${hp}/${mx}</div></button>`;
   }
   render() {
+    const ohand = n => { const k = Math.min(n, 12); return Array.from({ length: k }, (_, i) => { const t = k > 1 ? i / (k - 1) - .5 : 0; return `<i style="transform:translateY(${-8 + Math.abs(t) * 10}px) rotate(${t * -24}deg)"></i>`; }).join("") + `<span class="n">${n}</span>`; };
     const g = this.g; if (!g) return;
     const bb = root().querySelector("#bb"); if (!bb) return;
     const me = this.my, op = this.op, R = g.R;
@@ -132,7 +137,8 @@ export class BattleUI {
     const can = c => acts.some(a => a.uid !== undefined && idOf(a.uid) === c.id);
     const myTurn = !!this.acts;
     bb.innerHTML = `
-      <div class="bar"><span class="who">${E(this.rival.name)}</span><span class="sp"></span><span>手札<b>${op.hand.length}</b></span><span>山札<b>${op.deck.length}</b></span><span>トラッシュ<b>${op.discard.length}</b></span>${pz(op)}</div>
+      <div class="bar"><span class="who">${E(this.rival.name)}</span><span class="sp"></span><span>山札<b>${op.deck.length}</b></span><span>トラッシュ<b>${op.discard.length}</b></span>${pz(op)}</div>
+      <div class="ohand" aria-label="相手の 手札 ${op.hand.length}枚">${ohand(op.hand.length)}</div>
       <div class="bench opp">${bench(op, false)}</div>
       <div class="mid"><span></span>${this.slotHTML(op.active, true, false)}<span></span></div>
       <div class="log">${g.stadium ? `<button class="slot has stad" data-st="1" style="padding:0">${pic(g.stadium.card, "c")}</button>` : ""}<span>${E(this.logLine)}</span></div>
