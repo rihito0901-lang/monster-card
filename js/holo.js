@@ -1,14 +1,13 @@
 // キラカードの 光(指で なぞる・スマホを 傾けると 光が 動く)
 export const HOLO_CSS = `<style>
 .holo{position:relative;transform-style:preserve-3d;transition:transform .12s ease-out;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry))}
-.holo>.shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;opacity:.75;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,rgba(255,255,255,.1) 52%,transparent 62%);background-size:260% 260%;background-position:var(--mx) var(--my)}
-.holo.h2>.shine{opacity:.9;background:linear-gradient(115deg,transparent 22%,rgba(255,240,150,.55) 38%,rgba(255,255,255,.75) 46%,rgba(140,220,255,.5) 54%,transparent 70%);background-size:240% 240%;background-position:var(--mx) var(--my)}
-.holo.h3>.shine{opacity:.95;mix-blend-mode:color-dodge;background:
-  radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.7),transparent 35%),
-  linear-gradient(115deg,#ff6bd6 0%,#ffd86b 18%,#6bff9e 36%,#6bdcff 54%,#b06bff 72%,#ff6bd6 90%);background-size:100% 100%,300% 300%;background-position:0 0,var(--mx) var(--my);filter:saturate(1.3)}
-.holo.h3>.spk{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;opacity:.6;
-  background-image:radial-gradient(circle,#fff 0 1px,transparent 1.6px),radial-gradient(circle,#fff 0 .8px,transparent 1.4px);background-size:23px 29px,17px 13px;background-position:calc(var(--mx) * .3) calc(var(--my) * .3),calc(var(--mx) * -.2) calc(var(--my) * .4)}
+.holo>.shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;opacity:.45;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.45) 47%,rgba(255,255,255,.1) 51%,transparent 58%);background-size:260% 260%;background-position:var(--mx) var(--my)}
+.holo.h2>.shine{opacity:.55;background:linear-gradient(115deg,transparent 32%,rgba(255,236,150,.35) 42%,rgba(255,255,255,.55) 47%,rgba(150,220,255,.35) 52%,transparent 62%);background-size:240% 240%;background-position:var(--mx) var(--my)}
+.holo.h3>.shine{opacity:.5;mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 18%,#ff6bd6 28%,#ffd86b 36%,#6bff9e 44%,#6bdcff 52%,#b06bff 60%,transparent 70%);background-size:280% 280%;background-position:var(--mx) var(--my)}
+.holo.h3>.spk{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:screen;opacity:.45;
+  background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.4) 48%,transparent 56%),radial-gradient(circle,#fff 0 .8px,transparent 1.3px);background-size:260% 260%,19px 23px;background-position:var(--mx) var(--my),calc(var(--mx) * .3) calc(var(--my) * .3);
+  -webkit-mask:linear-gradient(115deg,transparent 25%,#000 45%,#000 55%,transparent 75%) var(--mx) var(--my)/260% 260%;mask:linear-gradient(115deg,transparent 25%,#000 45%,#000 55%,transparent 75%) var(--mx) var(--my)/260% 260%}
 </style>`;
 
 const live = new Set();

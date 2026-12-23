@@ -1,6 +1,6 @@
 // ミッション・デイリー・プロフィール
-import { S, save } from "./store.js?v=1798009769";
-import { RIVALS, CARDS } from "./cat.js?v=1798009769";
+import { S, save } from "./store.js?v=1798009810";
+import { RIVALS, CARDS } from "./cat.js?v=1798009810";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const st = () => (S.stat ??= { open: 0, battle: 0, win: 0, pvpwin: 0, pvp: 0 });
